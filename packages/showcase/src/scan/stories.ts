@@ -3,7 +3,8 @@ import path from 'node:path';
 import { slug, storyId, storyNameFromExport } from '../csf.tsx';
 import type { ManifestCategory, ManifestComponent, ManifestStory } from '../manifest.ts';
 import type { ResolvedConfig } from './config.ts';
-import { lineAt, read, STORIES_FILE, walk } from './files.ts';
+import { lineAt, read, SOURCE_FILE, STORIES_FILE, TEST_FILE, walk } from './files.ts';
+import { declaredComponents, exportedNames, readTags, readVariantSets } from './variants.ts';
 
 export const UNCATEGORIZED = 'Uncategorized';
 
@@ -36,8 +37,14 @@ const componentFile = (root: string, stories: string) => {
 };
 
 // a stories file as a component of the showcase, read from its text: the page loads the module
-// itself only when it shows it
-export function readComponent(root: string, file: string, source: string): ManifestComponent {
+// itself only when it shows it. Its variants are read from the component's own file, unless
+// the config turns them off
+export function readComponent(
+  root: string,
+  file: string,
+  source: string,
+  variants = true
+): ManifestComponent {
   // the file's title is the one title in it with a slash ('Layout/AccountCard'), or else the
   // first title, or else the file's name
   const title =
@@ -52,14 +59,44 @@ export function readComponent(root: string, file: string, source: string): Manif
     id: storyId(title, match[1]),
     line: lineAt(source, match.index),
   }));
+  const own = componentFile(root, file);
   return {
     slug: slug(title),
     name: parts.at(-1) ?? title,
     title,
     category: parts.length > 1 ? parts[0] : UNCATEGORIZED,
     path: file,
-    file: componentFile(root, file),
+    file: own,
     stories,
+    variants: variants && own !== file ? readVariantSets(read(root, own), own) : [],
+  };
+}
+
+// a component listed by a tag in its own file (@showcase), with no stories file: its variants
+// if it has any, or else the component drawn once
+export function readTagged(file: string, source: string): ManifestComponent | undefined {
+  const { title: tagged, sample } = readTags(source);
+  if (tagged === undefined) return undefined;
+  const sets = readVariantSets(source, file);
+  const exported = exportedNames(source);
+  const main =
+    sets[0]?.component ??
+    declaredComponents(source).find(component => exported.has(component.name))?.name;
+  if (main === undefined) return undefined;
+  // the tag is a whole title ('Labels/Status badge'), or a category alone
+  const title = tagged.includes('/') ? tagged : `${tagged}/${main}`;
+  const parts = title.split('/');
+  return {
+    slug: slug(title),
+    name: parts.at(-1) ?? title,
+    title,
+    category: parts[0],
+    file,
+    stories: [],
+    variants:
+      sets.length > 0
+        ? sets
+        : [{ component: main, name: '', source: file, dimensions: [], sample }],
   };
 }
 
@@ -72,10 +109,18 @@ export const storiesFiles = (config: ResolvedConfig) =>
 // the side panel
 export function scanComponents(config: ResolvedConfig): ManifestComponent[] {
   const compare = compareCategories(config.categories);
-  return storiesFiles(config)
-    .map(file => readComponent(config.root, file, read(config.root, file)))
-    .filter(component => component.stories.length > 0)
-    .sort((a, b) => compare(a.category, b.category) || a.name.localeCompare(b.name));
+  const withStories = storiesFiles(config)
+    .map(file => readComponent(config.root, file, read(config.root, file), config.variants))
+    .filter(component => component.stories.length > 0);
+  // a file with stories is listed by them, whatever tag it carries
+  const listed = new Set(withStories.map(component => component.file));
+  const tagged = [...new Set(config.stories.flatMap(dir => walk(config.root, dir)))]
+    .filter(file => SOURCE_FILE.test(file) && !STORIES_FILE.test(file) && !TEST_FILE.test(file))
+    .filter(file => !listed.has(file))
+    .flatMap(file => readTagged(file, read(config.root, file)) ?? []);
+  return [...withStories, ...tagged].sort(
+    (a, b) => compare(a.category, b.category) || a.name.localeCompare(b.name)
+  );
 }
 
 export function scanCategories(config: ResolvedConfig): ManifestCategory[] {

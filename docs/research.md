@@ -105,7 +105,12 @@ Three ways to get there in React:
 
 The direction agreed for this project: tags or a decorator in the component for the simple
 cases, generated variants from `cva`, and a ride-along stories file where a story needs other
-components or sample data that would not fit in a comment. None of this is built yet.
+components or sample data that would not fit in a comment.
+
+Built so far: the variants of each `cva`, drawn as a generated story, and two tags in a
+comment (`@showcase` lists a component that has no stories file, `@sample` sets the text put
+inside it). The README's "Generated variants" has how it works. Not built: variants from a
+prop's union type, a way to name the parent a part needs, and examples in a doc comment.
 
 ## The name
 

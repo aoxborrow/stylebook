@@ -85,13 +85,14 @@ export function checkResolved(config: ResolvedConfig): Problem[] {
   const components = scanComponents(config);
   const bySlug = new Map<string, string[]>();
   for (const component of components) {
-    bySlug.set(component.slug, [...(bySlug.get(component.slug) ?? []), component.path]);
+    const file = component.path ?? component.file;
+    bySlug.set(component.slug, [...(bySlug.get(component.slug) ?? []), file]);
   }
   return [
     ...findOrphans(config, sources).map(file => ({
       rule: 'orphan' as const,
       file,
-      message: 'only its stories, tests and patterns import it',
+      message: 'the showcase lists it, and only its stories, tests and patterns import it',
     })),
     ...missingStories(config).map(file => ({
       rule: 'missing-stories' as const,
@@ -122,7 +123,7 @@ export function checkResolved(config: ResolvedConfig): Problem[] {
       .filter(component => !component.title.includes('/'))
       .map(component => ({
         rule: 'no-category' as const,
-        file: component.path,
+        file: component.path ?? component.file,
         message: `its title has no category: write it "Category/${component.name}"`,
       })),
   ];

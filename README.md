@@ -26,13 +26,13 @@ shadcn's stock theme. The panel's switch changes light and dark.
 
 ## What it shows
 
-| View       | What is on it                                                                 | Where it comes from                |
-| ---------- | ----------------------------------------------------------------------------- | ---------------------------------- |
-| Components | Every component that has stories, by category, with a page for each category  | `<Component>.stories.tsx` files    |
-| Patterns   | Components in use together, at the page's full width                          | `<Name>.pattern.tsx` files         |
-| Typography | The type scale, weights, families, tracking and text colors                   | Tailwind's classes, and the config |
-| Icons      | The project's own icons, and the icons of each package that the code imports  | The icons folder, and the imports  |
-| Colors     | Tailwind's palettes, the project's own, and the theme's tokens light and dark | Tailwind, and the theme's CSS file |
+| View       | What is on it                                                                                                                         | Where it comes from                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Components | Every component that has stories, by category, with a page for each category. Under its stories, each component's variants, generated | `<Component>.stories.tsx` files, and the `cva` in the component's own file |
+| Patterns   | Components in use together, at the page's full width                                                                                  | `<Name>.pattern.tsx` files                                                 |
+| Typography | The type scale, weights, families, tracking and text colors                                                                           | Tailwind's classes, and the config                                         |
+| Icons      | The project's own icons, and the icons of each package that the code imports                                                          | The icons folder, and the imports                                          |
+| Colors     | Tailwind's palettes, the project's own, and the theme's tokens light and dark                                                         | Tailwind, and the theme's CSS file                                         |
 
 Everything shown has its path in the code under it, with a copy button. The panel has a search
 over all of it (press `/`). The frame is white, black and neutral grays in the system's fonts,
@@ -48,8 +48,8 @@ Three parts, in `packages/showcase/src`:
 - **The component** (`ui/`, exported as `<Showcase>`) draws the manifest. It is React and
   nothing else: no Next.js, no router, no icon package. Its styles are built ahead of time with
   a prefix (`sc:`), so it needs no Tailwind in the site and can't meet the site's classes.
-- **The loaders** bring a project's code to the component: a stories file, a pattern, a group
-  of icons. A bundler has to see an `import()` written out to make a chunk of each file, so the
+- **The loaders** bring a project's code to the component: a stories file, a component's own
+  file, a pattern, a group of icons. A bundler has to see an `import()` written out to make a chunk of each file, so the
   loaders are written where the bundler is: by the Vite plugin for the standalone server, or by
   hand in a site.
 
@@ -101,6 +101,7 @@ import { Showcase, type Loaders, type Manifest } from '@aoxborrow/showcase';
 
 const loaders: Loaders = {
   stories: file => import(`../../../components/${file.slice(11, -12)}.stories.tsx`),
+  component: file => import(`../../../components/${file.slice(11, -4)}.tsx`),
   pattern: file => import(`../../../patterns/${file.slice(9, -12)}.pattern.tsx`),
 };
 
@@ -133,6 +134,9 @@ Keeping the route out of a production build is the site's job, as it is today in
   Import only types from Storybook, or take `Meta` and `StoryObj` from
   `@aoxborrow/showcase/csf` and have no Storybook at all. A story's `layout` parameter of
   `padded` or `fullscreen` gives it the page's width.
+- **Variants** need nothing written. Where a component's file has a `cva` with variants, the
+  showcase draws them under the component's stories: a row for each variant with every value
+  of it, and a grid of every pair of the first two. See [Generated variants](#generated-variants).
 - **Patterns** are files named `<Name>.pattern.tsx` under `patterns/`, whose default export is
   the component. A pattern may use any markup around the components it shows.
 - **Icons** of the project's own are a component a file in `components/icons`.
@@ -151,6 +155,7 @@ const config: ShowcaseConfig = {
   patterns: ['patterns'], // folders searched for patterns
   stock: 'components/ui', // the stock components' folder
   categories: ['Layout', 'Content'], // the order the categories are listed in
+  variants: true, // draw each component's cva variants
   icons: { dir: 'components/icons' },
   colors: { theme: 'app/theme.css', palettes: 'tailwind.colors.js' },
   typography: {
@@ -169,12 +174,59 @@ export default config;
 The typography page sets its samples in Tailwind's classes, which the project's CSS has to
 hold. Import `@aoxborrow/showcase/specimens.css` in the CSS the showcase loads to have them.
 
+## Generated variants
+
+The scanner reads each `cva()` call from the component's file as text: the variants, their
+values in the order they are written, and the defaults. It gives the set to the exported
+component of that file that calls it. Nothing is run to find them.
+
+```tsx
+const badgeVariants = cva('inline-flex rounded-full', {
+  variants: { tone: { neutral: '...', accent: '...' } },
+  defaultVariants: { tone: 'neutral' },
+});
+
+export function Badge({ tone, className, ...props }) {
+  return <span className={badgeVariants({ tone, className })} {...props} />;
+}
+```
+
+That is enough for a "Badge variants" story with a `neutral` and an `accent` badge, each under
+its name, and the path and line of the `cva` to copy.
+
+- **What goes inside the component** is its own name, or the text of a `@sample` tag in its
+  file. A size named `icon` or `icon-…` gets a `+`, since text would spill out of it.
+- **A component with no stories file** is listed when its file carries a `@showcase` tag, in a
+  line comment or a block:
+
+  ```tsx
+  // @showcase Labels/Status badge
+  // @sample Fixed
+  ```
+
+  The tag is a title, as a stories file would give it. With no slash it is the category, and
+  the component names it. A tagged component with no `cva` is drawn once.
+
+- **A generated story that can't be drawn is left off the page.** A part that needs its parent
+  around it throws, and one placed against its parent draws nothing. Nobody wrote the story, so
+  there is nothing to fix. A component listed by a tag shows its error, since its file asked.
+  In the demo 17 of the 20 sets draw, and the other three are `TabsList`, `SidebarMenuButton`
+  and `BubbleReactions`.
+- **To turn them off**, set `variants: false` in the config, or `parameters: { variants: false }`
+  in one stories file's default export.
+- **The site's loaders need a `component` entry** to bring the component's own file. Without
+  it no variants are drawn. The Vite plugin writes it.
+
+The reading follows the shape `cva` and shadcn's components are written in: a `const`, an
+object literal, a function at the top of the file. A `cva` built another way (variants spread
+from another object, a call inside a function) is not found.
+
 ## The rules it checks
 
 `showcase check`, or `check()` from `@aoxborrow/showcase/checks` in a test:
 
-- **No orphans.** A component with stories that only its stories, tests and patterns import is
-  an error. The stock components are exempt.
+- **No orphans.** A component the showcase lists (by its stories, or by a `@showcase` tag) that
+  only its stories, tests and patterns import is an error. The stock components are exempt.
 - **Every stock component has stories.**
 - **A stories file imports only types from Storybook.**
 - **Every stories file has a title of its own, with a category.**
@@ -232,8 +284,9 @@ uses this library yet. Compared with those copies:
 ## Not built yet
 
 - A static build of the standalone showcase, to deploy it as a preview.
-- Stories from the component itself: tags or a decorator in the component, and a variant matrix
-  generated from `cva`, with a stories file only where one is needed.
+- More from the component itself. The two tags and the `cva` variants are built. Not built:
+  variants from a prop's union type where there is no `cva` (shadcn's `Card` and `Avatar`
+  sizes), a way to name the parent a part needs, and examples written in a doc comment.
   [docs/research.md](docs/research.md#stories-defined-in-the-component) has the thinking.
 - The tab's title under Next.js: Next's metadata wins over the one the component sets.
 - ESLint. Types, tests and Prettier run.

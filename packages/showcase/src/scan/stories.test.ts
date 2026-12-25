@@ -59,6 +59,7 @@ describe('readComponent', () => {
           line: 19,
         },
       ],
+      variants: [],
     });
   });
 

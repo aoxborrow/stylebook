@@ -43,6 +43,17 @@ const fsPath = (file: string) => `/@fs/${posix(file).replace(/^\//, '')}`;
 const glob = (dirs: string[], pattern: string) =>
   JSON.stringify([...dirs.map(dir => `/${dir}/**/${pattern}`), '!**/node_modules/**']);
 
+// the components' own files, for the ones whose variants the showcase generates
+const componentFiles = (manifest: Manifest) => [
+  ...new Set(
+    manifest.categories.flatMap(category =>
+      category.components
+        .filter(component => component.variants.length > 0)
+        .map(component => `/${component.file}`)
+    )
+  ),
+];
+
 // virtual:showcase: the project's styles, the manifest, and the loaders
 function moduleCode(config: ResolvedConfig, manifest: Manifest) {
   const families = config.icons.families
@@ -55,6 +66,7 @@ export const manifest = ${JSON.stringify(manifest)};
 
 const stories = import.meta.glob(${glob(config.stories, '*.stories.{tsx,jsx,ts,js}')});
 const patterns = import.meta.glob(${glob(config.patterns, '*.pattern.{tsx,jsx}')});
+const components = import.meta.glob(${JSON.stringify(componentFiles(manifest))});
 const customIcons = import.meta.glob(${JSON.stringify(`/${config.icons.dir}/*.{tsx,jsx}`)});
 const families = {
   ${families}
@@ -65,6 +77,7 @@ const load = (files, file) =>
 
 export const loaders = {
   stories: file => load(stories, file),
+  component: file => load(components, file),
   pattern: file => load(patterns, file),
   // a package's exports, or the project's own icons by their files' names: the export of that
   // name, or the default one

@@ -5400,6 +5400,7 @@ __metadata:
   dependencies:
     "@aoxborrow/showcase": "workspace:*"
     "@tailwindcss/postcss": "npm:^4.3.5"
+    class-variance-authority: "npm:^0.7.1"
     next: "npm:^16.5.2"
     postcss: "npm:^8.5.35"
     react: "npm:^19.3.1"

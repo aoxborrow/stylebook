@@ -12,7 +12,8 @@ const RANK: Record<SearchEntry['kind'], number> = {
   color: 2,
   type: 3,
   icon: 4,
-  story: 5,
+  variants: 5,
+  story: 6,
 };
 
 // the most results the panel lists: past it, a line says how many more there are

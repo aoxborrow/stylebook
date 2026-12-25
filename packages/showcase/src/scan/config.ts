@@ -29,6 +29,8 @@ export interface ShowcaseConfig {
   categories?: string[];
   // how an import names a file from the project's root: '@/' in '@/components/ui/button'
   alias?: string;
+  // draw each component's cva variants as a generated story. Default: true
+  variants?: boolean;
   icons?: {
     // the project's own icons, a component a file. Default: components/icons
     dir?: string;
@@ -72,6 +74,7 @@ export interface ResolvedConfig {
   stock: string;
   categories: string[];
   alias: string;
+  variants: boolean;
   icons: { dir: string; families: IconFamily[] };
   colors: { theme?: string; palettes?: string };
   typography: NonNullable<ShowcaseConfig['typography']>;
@@ -155,6 +158,7 @@ export function resolveConfig(folder: string, config: ShowcaseConfig = {}): Reso
     stock: config.stock ?? fromAlias(aliases.ui, alias) ?? 'components/ui',
     categories: config.categories ?? DEFAULT_CATEGORIES,
     alias,
+    variants: config.variants ?? true,
     icons: {
       dir: config.icons?.dir ?? 'components/icons',
       families: config.icons?.families ?? ('lucide-react' in installed ? [LUCIDE] : []),

@@ -12,7 +12,31 @@ export interface ManifestStory {
   line: number;
 }
 
-// a component in the showcase: one stories file, a place on its category's page
+// one thing a component's variants change: the prop, and the values it takes
+export interface VariantDimension {
+  // the prop, which is the variant's name in the cva: size
+  prop: string;
+  values: string[];
+  // the value the cva's defaultVariants gives it
+  default?: string;
+}
+
+// a component's variants, which the showcase draws as a generated story: each value of each
+// dimension, with nothing written for them. With no dimensions it is the component drawn once
+export interface VariantSet {
+  // the component's export in its file: Button
+  component: string;
+  // the cva the variants are read from: buttonVariants. Empty where there is none
+  name: string;
+  // where it is written: components/ui/button.tsx:8
+  source: string;
+  dimensions: VariantDimension[];
+  // the text put inside the component, where its file says (@sample)
+  sample?: string;
+}
+
+// a component in the showcase: a place on its category's page, with the stories of its
+// stories file, the variants read from its own file, or both
 export interface ManifestComponent {
   // its anchor, the title as Storybook writes it in a story's id: layout-accountcard
   slug: string;
@@ -20,12 +44,15 @@ export interface ManifestComponent {
   // the file's whole title ('Layout/AccountCard') and its first part
   title: string;
   category: string;
-  // the stories file, from the project's root: components/ui/button.stories.tsx
-  path: string;
+  // the stories file, from the project's root: components/ui/button.stories.tsx. A component
+  // listed by a tag in its own file (@showcase) has none
+  path?: string;
   // the component's own file, where it is beside its stories: components/ui/button.tsx
   file: string;
   // in the order they are written, which a module no longer has once it is loaded
   stories: ManifestStory[];
+  // the generated stories: one for each cva of the file that a component of it uses
+  variants: VariantSet[];
 }
 
 // a category of components, on a page of its own

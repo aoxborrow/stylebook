@@ -8,6 +8,9 @@ import type { IconGroup, Manifest } from '../manifest.ts';
 export interface Loaders {
   // a stories file's module, by its path from the project's root
   stories: (file: string) => Promise<StoriesModule>;
+  // a component's own module, by its path from the project's root, for the variants the
+  // showcase generates. Without it they are left out
+  component?: (file: string) => Promise<Record<string, unknown>>;
   // a pattern file's module, whose default export is the component
   pattern: (file: string) => Promise<{ default: ComponentType }>;
   // a group of icons, as components by their names: a package's exports, or the project's own

@@ -1,4 +1,5 @@
-import type { Manifest, ManifestCategory, ManifestComponent } from '../manifest.ts';
+import { slug } from '../csf.tsx';
+import type { Manifest, ManifestCategory, ManifestComponent, VariantSet } from '../manifest.ts';
 import type { Kind } from './kinds.ts';
 
 // what the showcase's side panel lists and its search looks through, made from the manifest.
@@ -40,6 +41,12 @@ export const categoryHref = (category: Pick<ManifestCategory, 'slug'>) =>
   `/components/${category.slug}`;
 export const componentHref = (category: ManifestCategory, component: ManifestComponent) =>
   `${categoryHref(category)}#${component.slug}`;
+// a generated story's anchor: the component's, then the part of it the variants are of
+export const variantsId = (component: ManifestComponent, set: VariantSet) =>
+  `${component.slug}--variants-${slug(set.component)}${set.name ? `-${slug(set.name)}` : ''}`;
+// and its name: the component alone where it has no variants and is only drawn once
+export const variantsName = (set: VariantSet) =>
+  set.dimensions.length > 0 ? `${set.component} variants` : set.component;
 export const colorPageHref = (page: { slug: string }) => `${COLORS}/${page.slug}`;
 export const iconId = (group: string, name: string) => `icon-${group}-${name.toLowerCase()}`;
 
@@ -117,6 +124,12 @@ export function buildSearch(manifest: Manifest): SearchEntry[] {
           kind: 'story' as const,
           label: story.name,
           href: `${categoryHref(category)}#${story.id}`,
+          path: `${category.name} / ${component.name}`,
+        })),
+        ...component.variants.map(set => ({
+          kind: 'variants' as const,
+          label: variantsName(set),
+          href: `${categoryHref(category)}#${variantsId(component, set)}`,
           path: `${category.name} / ${component.name}`,
         })),
       ])
