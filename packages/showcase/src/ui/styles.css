@@ -1,0 +1,14 @@
+/* the showcase's own styles: the utilities its frame and captions use, every one under the sc:
+   prefix (sc:flex), with a theme of their own (--sc-*). A site's classes and colors can't meet
+   them, so the frame looks the same on any site, with or without Tailwind there.
+
+   Built to dist/styles.css. Only the frame is styled here: what the showcase shows is styled
+   by the project's own CSS */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme) prefix(sc);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(sc) source(none);
+
+@source './';
+
+/* dark by the class on <html>, as shadcn's themes have it, unless a light class is nearer */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));

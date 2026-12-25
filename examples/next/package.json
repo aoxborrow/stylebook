@@ -1,0 +1,22 @@
+{
+  "name": "showcase-example-next",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The showcase on a route of a Next.js app: the least a site needs to mount it.",
+  "scripts": {
+    "dev": "next dev -p 6200",
+    "build": "next build"
+  },
+  "dependencies": {
+    "@aoxborrow/showcase": "workspace:*",
+    "next": "^16.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5"
+  }
+}

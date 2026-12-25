@@ -1,0 +1,9 @@
+.yarn
+dist
+.next
+next-env.d.ts
+
+# Stock shadcn components and boards, as their sources wrote them
+demo/components/ui
+demo/patterns/shadcn
+examples/next/tsconfig.json

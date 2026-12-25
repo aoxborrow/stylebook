@@ -1,0 +1,44 @@
+{
+  "name": "showcase-repo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "demo",
+    "examples/*"
+  ],
+  "scripts": {
+    "standalone": "tsx packages/showcase/src/cli.ts demo",
+    "dev": "tsx packages/showcase/src/cli.ts demo",
+    "check": "tsx packages/showcase/src/cli.ts check demo",
+    "build": "yarn workspace @aoxborrow/showcase build",
+    "example:next": "yarn build && yarn workspace showcase-example-next dev",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p demo && tsc --noEmit -p examples/next",
+    "test": "vitest run",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write --list-different .",
+    "lint": "yarn typecheck && yarn format"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,11 @@
+/* the classes the showcase's typography page sets its samples in. They are Tailwind's, and a
+   project's CSS holds only the classes its own files name, so import this beside the project's
+   styles (in the CSS the showcase loads, not the site's) to have them all:
+
+     @import '@aoxborrow/showcase/specimens.css';
+*/
+@source inline("text-{xs,sm,base,lg,xl,2xl,3xl,4xl,5xl}");
+@source inline("font-{thin,extralight,light,normal,medium,semibold,bold,extrabold,black}");
+@source inline("font-{sans,mono} tabular-nums uppercase");
+@source inline("tracking-{tighter,tight,normal,wide,widest}");
+@source inline("text-{foreground,card-foreground,secondary-foreground,accent-foreground,muted-foreground,primary,destructive}");

@@ -1,0 +1,229 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Plugin, PluginOption, ViteDevServer } from 'vite';
+import type { Manifest } from './manifest.ts';
+import {
+  loadConfig,
+  resolveConfig,
+  type ResolvedConfig,
+  type ShowcaseConfig,
+} from './scan/config.ts';
+import { scanResolved } from './scan/index.ts';
+import { restoreScript } from './ui/panel.ts';
+
+// the showcase as a Vite plugin: it scans the project, and serves what it found as a module
+// (virtual:showcase) beside loaders the bundler can follow, written from the config. The
+// standalone server is this plugin and a page (cli.ts), and a project with a Vite app of its
+// own can use the plugin and mount <Showcase> where it likes.
+
+const MODULE = 'virtual:showcase';
+const ENTRY = 'virtual:showcase/entry';
+const resolved = (id: string) => `\0${id}`;
+
+// run from source (this repository) the files end .ts, and built they end .js
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const FROM_SOURCE = import.meta.url.endsWith('.ts');
+const UI = path.join(HERE, FROM_SOURCE ? 'index.ts' : 'index.js');
+const STYLES = path.join(HERE, FROM_SOURCE ? 'ui/styles.css' : 'styles.css');
+const SHIMS = path.join(HERE, 'standalone');
+
+export interface ShowcasePluginOptions {
+  // the project's folder. Default: Vite's root
+  root?: string;
+  // the config, in place of the project's showcase.config.ts
+  config?: ShowcaseConfig;
+  // serve the showcase's own page at every address, as the standalone server does. Without
+  // it the plugin only provides virtual:showcase
+  page?: boolean;
+}
+
+const posix = (file: string) => file.split(path.sep).join('/');
+const fsPath = (file: string) => `/@fs/${posix(file).replace(/^\//, '')}`;
+const glob = (dirs: string[], pattern: string) =>
+  JSON.stringify([...dirs.map(dir => `/${dir}/**/${pattern}`), '!**/node_modules/**']);
+
+// virtual:showcase: the project's styles, the manifest, and the loaders
+function moduleCode(config: ResolvedConfig, manifest: Manifest) {
+  const families = config.icons.families
+    .map(family => `${JSON.stringify(family.id)}: () => import(${JSON.stringify(family.package)})`)
+    .join(',\n  ');
+  return `${config.css.map(file => `import ${JSON.stringify(`/${file}`)};`).join('\n')}
+${config.setup ? `import * as setup from ${JSON.stringify(`/${config.setup}`)};` : 'const setup = {};'}
+
+export const manifest = ${JSON.stringify(manifest)};
+
+const stories = import.meta.glob(${glob(config.stories, '*.stories.{tsx,jsx,ts,js}')});
+const patterns = import.meta.glob(${glob(config.patterns, '*.pattern.{tsx,jsx}')});
+const customIcons = import.meta.glob(${JSON.stringify(`/${config.icons.dir}/*.{tsx,jsx}`)});
+const families = {
+  ${families}
+};
+
+const load = (files, file) =>
+  files['/' + file]?.() ?? Promise.reject(new Error(file + ' is not a file the showcase bundles'));
+
+export const loaders = {
+  stories: file => load(stories, file),
+  pattern: file => load(patterns, file),
+  // a package's exports, or the project's own icons by their files' names: the export of that
+  // name, or the default one
+  icons: async group => {
+    if (!group.custom) return (await families[group.id]?.()) ?? {};
+    const icons = {};
+    await Promise.all(
+      Object.entries(customIcons).map(async ([file, importIcon]) => {
+        const name = file.split('/').pop().replace(/\\.[jt]sx$/, '');
+        if (name.includes('.')) return;
+        const exports = await importIcon();
+        icons[name] = exports[name] ?? exports.default;
+      })
+    );
+    return icons;
+  },
+};
+
+export const Wrapper = setup.Wrapper;
+`;
+}
+
+// the standalone page's script: the showcase's own styles and the one component
+const entryCode = () => `import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import ${JSON.stringify(fsPath(STYLES))};
+import { Showcase } from ${JSON.stringify(fsPath(UI))};
+import { manifest, loaders, Wrapper } from ${JSON.stringify(MODULE)};
+
+createRoot(document.getElementById('root')).render(
+  createElement(Showcase, { manifest, loaders, wrapper: Wrapper })
+);
+`;
+
+const pageHtml = (config: ResolvedConfig) => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>${config.title}</title>
+    <script>${restoreScript(config.theme)}</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">import ${JSON.stringify(ENTRY)};</script>
+  </body>
+</html>
+`;
+
+// what a Next.js app's components import that only Next can give, as the plainest thing that
+// renders: a link is an <a>, an image an <img>, and the router's hooks answer for one page.
+// Enough to look at a component, not to run the app
+const NEXT_SHIMS: Record<string, string> = {
+  'next/link': 'next-link.tsx',
+  'next/image': 'next-image.tsx',
+  'next/navigation': 'next-navigation.ts',
+  'server-only': 'empty.ts',
+  'client-only': 'empty.ts',
+};
+
+export function showcase(options: ShowcasePluginOptions = {}): Plugin {
+  let config: ResolvedConfig;
+  let manifest: Manifest | undefined;
+  let server: ViteDevServer | undefined;
+  const shim = (file: string) =>
+    path.join(SHIMS, FROM_SOURCE ? file : file.replace(/\.tsx?$/, '.js'));
+
+  const rescan = async () => {
+    const before = JSON.stringify(manifest);
+    manifest = await scanResolved(config);
+    return JSON.stringify(manifest) !== before;
+  };
+
+  return {
+    name: 'showcase',
+    async config(user) {
+      const root = path.resolve(options.root ?? user.root ?? '.');
+      config = resolveConfig(root, options.config ?? (await loadConfig(root)));
+      // the stories and patterns are where the project's dependencies come in, and nothing
+      // names them until a page asks: point Vite at them, so it bundles the dependencies once
+      // at the start and not again each time a page finds a new one
+      const entries = [
+        ...config.stories.map(dir => `${dir}/**/*.stories.{tsx,jsx,ts,js}`),
+        ...config.patterns.map(dir => `${dir}/**/*.pattern.{tsx,jsx}`),
+      ];
+      return { optimizeDeps: { entries } };
+    },
+    resolveId(id) {
+      if (id === MODULE || id === ENTRY) return resolved(id);
+      if (options.page && id in NEXT_SHIMS) return shim(NEXT_SHIMS[id]);
+      return undefined;
+    },
+    async load(id) {
+      if (id === resolved(ENTRY)) return entryCode();
+      if (id !== resolved(MODULE)) return undefined;
+      if (!manifest) await rescan();
+      return moduleCode(config, manifest as Manifest);
+    },
+    configureServer(dev) {
+      server = dev;
+      // a file added, removed or changed may change what the showcase lists (a new story, a
+      // new icon in use, a token): scan again once the changes settle, and reload if it does
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const onChange = (file: string) => {
+        if (file.includes('node_modules') || !file.startsWith(config.root)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          void (async () => {
+            if (path.basename(file).startsWith('showcase.config.')) {
+              config = resolveConfig(
+                config.root,
+                options.config ?? (await loadConfig(config.root))
+              );
+            }
+            if (!manifest || !(await rescan())) return;
+            const module = server?.moduleGraph.getModuleById(resolved(MODULE));
+            if (module) server?.moduleGraph.invalidateModule(module);
+            server?.ws.send({ type: 'full-reload' });
+          })();
+        }, 150);
+      };
+      dev.watcher.on('add', onChange).on('unlink', onChange).on('change', onChange);
+
+      if (!options.page) return undefined;
+      // after Vite's own middleware, so a module or a file is served first: any other address
+      // is a page of the showcase
+      return () => {
+        dev.middlewares.use((request, response, next) => {
+          const wantsPage =
+            request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
+          if (!wantsPage) return next();
+          dev
+            .transformIndexHtml(request.url ?? '/', pageHtml(config))
+            .then(html => {
+              response.statusCode = 200;
+              response.setHeader('Content-Type', 'text/html');
+              response.end(html);
+            })
+            .catch(next);
+        });
+      };
+    },
+  };
+}
+
+// the Vite plugins a project's styles need, where it has them: Tailwind's, if the project can
+// resolve it. A project that runs Tailwind through PostCSS needs nothing here, since Vite reads
+// its postcss.config itself
+export async function projectPlugins(root: string): Promise<PluginOption[]> {
+  try {
+    const resolvedPath = createRequire(path.join(root, 'package.json')).resolve(
+      '@tailwindcss/vite'
+    );
+    const tailwind = (await import(resolvedPath)) as { default: () => PluginOption };
+    return [tailwind.default()];
+  } catch {
+    return [];
+  }
+}
+
+export const LIBRARY_DIR = FROM_SOURCE ? path.dirname(HERE) : HERE;

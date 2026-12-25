@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"],
+      "@aoxborrow/showcase": ["../packages/showcase/src/index.ts"],
+      "@aoxborrow/showcase/scan": ["../packages/showcase/src/scan/index.ts"],
+      "@aoxborrow/showcase/*": ["../packages/showcase/src/*"]
+    }
+  },
+  "include": ["."],
+  "exclude": ["node_modules"]
+}
