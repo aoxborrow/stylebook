@@ -380,7 +380,8 @@ export function Shell({
         />
         <div
           ref={list}
-          className={cx('sc:min-h-0 sc:flex-1 sc:space-y-5 sc:overflow-y-auto sc:p-2 sc:pb-8')}
+          // the sections sit close, and an open one's list keeps the next heading off its last row
+          className={cx('sc:min-h-0 sc:flex-1 sc:space-y-1.5 sc:overflow-y-auto sc:p-2 sc:pb-8')}
         >
           {query.trim() !== '' && <SearchResultList found={found} query={query} active={active} />}
           {query.trim() === '' &&
@@ -411,7 +412,7 @@ export function Shell({
                   </Link>
                 </div>
                 {sectionOpen(section) && (
-                  <ul className={cx('sc:m-0 sc:mt-0.5 sc:list-none sc:space-y-px sc:p-0')}>
+                  <ul className={cx('sc:m-0 sc:mt-0.5 sc:list-none sc:space-y-px sc:p-0 sc:pb-3')}>
                     {section.items.map(item => (
                       <li key={item.href}>
                         {expandable(item) ? (
