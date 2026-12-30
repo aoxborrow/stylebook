@@ -164,11 +164,22 @@ export function showcase(options: ShowcasePluginOptions = {}): Plugin {
         ...config.stories.map(dir => `${dir}/**/*.stories.{tsx,jsx,ts,js}`),
         ...config.patterns.map(dir => `${dir}/**/*.pattern.{tsx,jsx}`),
       ];
-      return { optimizeDeps: { entries } };
+      if (!options.page) return { optimizeDeps: { entries } };
+      // the stand-ins take the names before anything else resolves them: where the project
+      // has Next installed, Vite would otherwise bundle the real module, which doesn't run
+      // outside Next
+      return {
+        optimizeDeps: { entries, exclude: Object.keys(NEXT_SHIMS) },
+        resolve: {
+          alias: Object.entries(NEXT_SHIMS).map(([name, file]) => ({
+            find: new RegExp(`^${name}$`),
+            replacement: shim(file),
+          })),
+        },
+      };
     },
     resolveId(id) {
       if (id === MODULE || id === ENTRY) return resolved(id);
-      if (options.page && id in NEXT_SHIMS) return shim(NEXT_SHIMS[id]);
       return undefined;
     },
     async load(id) {

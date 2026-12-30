@@ -58,6 +58,29 @@ function currentAnchor(ids: string[]): string | null {
 const anchorOf = (href: string) => href.split('#')[1] ?? '';
 const pageOf = (href: string) => href.split('#')[0];
 
+const sectionKey = (section: NavSection) => `section ${section.href}`;
+
+// a section is open on its own page and on the pages its items are
+const onPage = (section: NavSection, path: string) =>
+  section.href === path || section.items.some(item => pageOf(item.href) === path);
+
+// what is open in the panel, with the open page's own lists opened: the section it is in, and
+// the item that is that page, where it has others under it
+function withPageOpen(
+  opened: ReadonlyMap<string, boolean>,
+  sections: NavSection[],
+  path: string
+): ReadonlyMap<string, boolean> {
+  const next = new Map(opened);
+  for (const section of sections) {
+    if (onPage(section, path)) next.set(sectionKey(section), true);
+    for (const item of section.items) {
+      if (item.items !== undefined && item.href === path) next.set(item.href, true);
+    }
+  }
+  return next;
+}
+
 const ICON_BUTTON = cx(
   'sc:flex sc:size-7 sc:cursor-pointer sc:items-center sc:justify-center sc:rounded-md sc:border-0 sc:bg-transparent sc:p-0 sc:text-neutral-500 sc:hover:bg-neutral-100 sc:hover:text-black',
   'sc:dark:text-neutral-400 sc:dark:hover:bg-neutral-800 sc:dark:hover:text-white'
@@ -118,34 +141,34 @@ export function Shell({
     () => null
   );
 
-  // a section is open on its own page and on the pages its items are
-  const inSection = (section: NavSection) =>
-    section.href === path || section.items.some(item => pageOf(item.href) === path);
+  const inSection = (section: NavSection) => onPage(section, path);
 
-  // what the panel lists opens and closes by an arrow. An item with others under it (a
-  // category's components) starts closed. A section starts open, or closed if it says so. Only
-  // the ones the arrows have changed are kept
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(() => new Set());
-  const toggle = (key: string) => {
-    setToggled(current => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+  // what the panel lists opens and closes. An item with others under it (a category's
+  // components) starts closed, and a section starts open, or closed if it says so. Going to
+  // one's page opens it, by its name here or any other way, so the name is the one thing to
+  // click. Its arrow closes it again, or opens it, without leaving the page. Only the ones
+  // that have been opened or closed are kept
+  const [opened, setOpened] = useState(() => withPageOpen(new Map(), sections, path));
+  useEffect(() => {
+    setOpened(current => withPageOpen(current, sections, path));
+  }, [sections, path]);
+  const setOpenFor = (key: string, open: boolean) => {
+    setOpened(current => (current.get(key) === open ? current : new Map(current).set(key, open)));
   };
-  const sectionKey = (section: NavSection) => `section ${section.href}`;
-  const sectionOpen = (section: NavSection) => !section.closed !== toggled.has(sectionKey(section));
+  const sectionOpen = (section: NavSection) => opened.get(sectionKey(section)) ?? !section.closed;
   const expandable = (item: NavItem) => item.items !== undefined;
-  const listed = (item: NavItem) => (toggled.has(item.href) ? item.items : undefined);
+  const listed = (item: NavItem) => (opened.get(item.href) ? item.items : undefined);
   const arrow = (key: string, open: boolean, label: string) => (
     <button
       type="button"
-      onClick={() => toggle(key)}
+      onClick={() => setOpenFor(key, !open)}
       aria-expanded={open}
-      aria-label={`List what is in ${label}`}
+      aria-label={open ? `Close the list of ${label}` : `List what is in ${label}`}
       className={cx(
-        'sc:flex sc:size-6 sc:shrink-0 sc:cursor-pointer sc:items-center sc:justify-center sc:rounded-md sc:border-0 sc:bg-transparent sc:p-0 sc:text-neutral-400 sc:hover:bg-neutral-100 sc:hover:text-black',
-        'sc:dark:text-neutral-500 sc:dark:hover:bg-neutral-800 sc:dark:hover:text-white sc:aria-expanded:[&>svg]:rotate-90'
+        // the whole square takes the click, and only the arrow answers the pointer: a
+        // background here would make a second button of it beside the name
+        'sc:flex sc:size-6 sc:shrink-0 sc:cursor-pointer sc:items-center sc:justify-center sc:border-0 sc:bg-transparent sc:p-0 sc:text-neutral-400 sc:hover:text-black',
+        'sc:dark:text-neutral-500 sc:dark:hover:text-white sc:aria-expanded:[&>svg]:rotate-90'
       )}
     >
       <ChevronRightIcon className={cx('sc:size-3.5')} />
@@ -195,13 +218,17 @@ export function Shell({
     return (
       <Link
         to={item.href}
+        // its name opens its list too, also when its page is the one already open
+        onClick={expandable(item) ? () => setOpenFor(item.href, true) : undefined}
         aria-current={current ? 'location' : undefined}
         className={cx(
           'sc:flex sc:items-baseline sc:justify-between sc:gap-2 sc:rounded-md sc:px-2 sc:py-1 sc:leading-tight sc:text-neutral-600 sc:no-underline sc:hover:bg-neutral-100',
           'sc:hover:text-black sc:aria-[current]:bg-neutral-100 sc:aria-[current]:text-black sc:dark:text-neutral-400 sc:dark:hover:bg-neutral-800',
           'sc:dark:hover:text-white sc:dark:aria-[current]:bg-neutral-800 sc:dark:aria-[current]:text-white',
           nested && 'sc:pl-5',
-          listed(item) && 'sc:font-medium sc:text-neutral-900 sc:dark:text-neutral-200'
+          // an open one is darker and nothing else: a change of weight or of space would move
+          // the name the pointer is on
+          listed(item) && 'sc:text-neutral-900 sc:dark:text-neutral-200'
         )}
       >
         {item.label}
@@ -296,6 +323,7 @@ export function Shell({
                   {arrow(sectionKey(section), sectionOpen(section), section.label)}
                   <Link
                     to={section.href}
+                    onClick={() => setOpenFor(sectionKey(section), true)}
                     aria-current={inSection(section) ? 'page' : undefined}
                     className={cx(
                       'sc:flex sc:min-w-0 sc:flex-1 sc:items-baseline sc:justify-between sc:gap-2 sc:rounded-md sc:px-2 sc:py-1 sc:text-[11px] sc:font-semibold sc:tracking-wider',
@@ -318,7 +346,7 @@ export function Shell({
                 {sectionOpen(section) && (
                   <ul className={cx('sc:m-0 sc:mt-0.5 sc:list-none sc:space-y-px sc:p-0')}>
                     {section.items.map(item => (
-                      <li key={item.href} className={cx(listed(item) && 'sc:pt-2 sc:first:pt-0')}>
+                      <li key={item.href}>
                         {expandable(item) ? (
                           <div className={cx('sc:flex sc:items-center')}>
                             {arrow(item.href, listed(item) !== undefined, item.label)}

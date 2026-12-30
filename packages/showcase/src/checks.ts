@@ -12,7 +12,7 @@ import { scanComponents } from './scan/stories.ts';
 // the rules a project's stories keep, checked from its files: for a test, or `showcase check`
 
 export interface Problem {
-  rule: 'orphan' | 'missing-stories' | 'storybook-runtime' | 'duplicate-title' | 'no-category';
+  rule: 'orphan' | 'missing-stories' | 'duplicate-title' | 'no-category';
   // the file it is about, from the project's root
   file: string;
   message: string;
@@ -72,14 +72,6 @@ export function missingStories(config: ResolvedConfig): string[] {
     );
 }
 
-// a stories file is bundled into the showcase, a page in a browser, so it takes only
-// Storybook's types: nothing of Storybook runs there
-export const storybookRuntimeImports = (source: string): string[] =>
-  source
-    .split('\n')
-    .filter(line => /from ['"](@storybook\/|storybook[/'"])/.test(line))
-    .filter(line => !/^import type /.test(line));
-
 export function checkResolved(config: ResolvedConfig): Problem[] {
   const sources = readSources(config.root);
   const components = scanComponents(config);
@@ -99,15 +91,6 @@ export function checkResolved(config: ResolvedConfig): Problem[] {
       file,
       message: 'a stock component with no stories file',
     })),
-    ...sources
-      .filter(source => STORIES_FILE.test(source.file))
-      .flatMap(source =>
-        storybookRuntimeImports(source.source).map(line => ({
-          rule: 'storybook-runtime' as const,
-          file: source.file,
-          message: `imports more than types from Storybook: ${line.trim()}`,
-        }))
-      ),
     // the showcase links to a component by its title as Storybook writes it in an id
     // ("Layout/AccountCard" is #layout-accountcard), so two files can't share one
     ...[...bySlug.values()]

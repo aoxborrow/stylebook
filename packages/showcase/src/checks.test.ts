@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkResolved, projectImports, storybookRuntimeImports } from './checks.ts';
+import { checkResolved, projectImports } from './checks.ts';
 import { resolveConfig } from './scan/config.ts';
 
 const story = (title: string, extra = '') =>
@@ -35,15 +35,6 @@ import React from 'react';`,
   });
 });
 
-describe('storybookRuntimeImports', () => {
-  test('types are fine, and anything else is not', () => {
-    const source = `import type { Meta } from '@storybook/react';
-import { fn } from 'storybook/test';
-import { Button } from '@/components/ui/button';`;
-    expect(storybookRuntimeImports(source)).toEqual([`import { fn } from 'storybook/test';`]);
-  });
-});
-
 describe('check', () => {
   test('a project that keeps the rules has no problems', () => {
     const root = project({
@@ -70,7 +61,7 @@ describe('check', () => {
       'components/A.stories.tsx': story('Layout/Same'),
       'components/B.stories.tsx': story('Layout/Same'),
       'components/C.stories.tsx': story('Bare'),
-      // Storybook at runtime
+      // Storybook's helpers are fine
       'components/D.stories.tsx': story('Layout/D', `import { fn } from 'storybook/test';\n`),
     });
     const problems = checkResolved(resolveConfig(root)).map(problem => [
@@ -80,7 +71,6 @@ describe('check', () => {
     expect(problems).toEqual([
       ['orphan', 'components/Orphan.tsx'],
       ['missing-stories', 'components/ui/input.tsx'],
-      ['storybook-runtime', 'components/D.stories.tsx'],
       ['duplicate-title', 'components/A.stories.tsx'],
       ['duplicate-title', 'components/B.stories.tsx'],
       ['no-category', 'components/C.stories.tsx'],

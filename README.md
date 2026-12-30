@@ -71,7 +71,7 @@ loads the CSS files the config names. It writes nothing into the project but Vit
 (`node_modules/.showcase`, or `--cache-dir`).
 
 A component that imports `next/link`, `next/image` or `next/navigation` gets a plain stand-in
-there. These are untested against a real site.
+there. Only the image one has been tried, on three stories, and none against a real site.
 
 ### On a route of a Next.js app
 
@@ -131,8 +131,11 @@ Keeping the route out of a production build is the site's job, as it is today in
 
 - **Stories** are Component Story Format 3, beside the component:
   `components/ui/button.stories.tsx`. The title names the category: `'Actions and forms/Button'`.
-  Import only types from Storybook, or take `Meta` and `StoryObj` from
-  `@aoxborrow/showcase/csf` and have no Storybook at all. A story's `layout` parameter of
+  Take `Meta` and `StoryObj` from Storybook, or from `@aoxborrow/showcase/csf` and have no
+  Storybook at all. A story may use Storybook's helpers (`fn`, `action`, `expect`, `userEvent`)
+  where Storybook is installed: they load and work outside it. Its `play` function is not run,
+  so the story shows as it first renders. A story tagged `'!dev'`, which Storybook keeps out of
+  its sidebar, is left out here too: such stories are tests. A story's `layout` parameter of
   `padded` or `fullscreen` gives it the page's width.
 - **Variants** need nothing written. Where a component's file has a `cva` with variants, the
   showcase draws them under the component's stories: a row for each variant with every value
@@ -228,7 +231,6 @@ from another object, a call inside a function) is not found.
 - **No orphans.** A component the showcase lists (by its stories, or by a `@showcase` tag) that
   only its stories, tests and patterns import is an error. The stock components are exempt.
 - **Every stock component has stories.**
-- **A stories file imports only types from Storybook.**
 - **Every stories file has a title of its own, with a category.**
 
 `demo/stories.test.tsx` is the test a project copies: it renders every story and runs the

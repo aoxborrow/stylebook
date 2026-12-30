@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import {
+  isHidden,
   readStories,
   storyId,
   storyNameFromExport,
@@ -23,6 +24,15 @@ describe('storyId', () => {
       'navigation-resultslink--not-a-link'
     );
     expect(storyId('Data display/ServerValue', 'Ipv6')).toBe('data-display-servervalue--ipv-6');
+  });
+});
+
+describe('isHidden', () => {
+  test("a story tagged '!dev' is out, unless a later tag takes it back", () => {
+    expect(isHidden([])).toBe(false);
+    expect(isHidden(['autodocs'])).toBe(false);
+    expect(isHidden(['autodocs', '!dev', '!autodocs'])).toBe(true);
+    expect(isHidden(['!dev', 'dev'])).toBe(false);
   });
 });
 
@@ -51,6 +61,7 @@ describe('readStories', () => {
     Loud: { args: { tone: 'loud' }, name: 'Very loud' },
     Rendered: { render: (args: Record<string, unknown>) => <b>{String(args.text)}!</b> },
     Wrapped: { decorators: [inStory] },
+    OnlyATest: { tags: ['!dev'], play: () => {} },
     notAStory: 'a string export',
   };
   const file = readStories(module);

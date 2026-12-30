@@ -124,6 +124,14 @@ export const slug = (text: string) =>
 export const storyId = (title: string, exportName: string) =>
   `${slug(title)}--${slug(storyNameFromExport(exportName))}`;
 
+// a story Storybook keeps out of its sidebar: one tagged '!dev', by itself or by its file. Such
+// stories are there to be run as tests, not looked at, and the showcase leaves them out too.
+// The later tag wins, so a story can take back a tag its file removes
+export function isHidden(tags: string[]): boolean {
+  const last = tags.findLast(tag => tag === 'dev' || tag === '!dev');
+  return last === '!dev';
+}
+
 const list = <T,>(value: T | T[] | undefined): T[] =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
 
@@ -158,6 +166,8 @@ export function readStories(
 
   for (const [exportName, value] of Object.entries(module)) {
     if (!isStoryExport(meta, exportName, value)) continue;
+    const tags = [...(meta.tags ?? []), ...(value.tags ?? [])];
+    if (isHidden(tags)) continue;
     const name = value.name ?? value.storyName ?? storyNameFromExport(exportName);
     const context: StoryContext = {
       id: storyId(title, exportName),
@@ -189,7 +199,7 @@ export function readStories(
       exportName,
       name,
       parameters: context.parameters,
-      tags: [...(meta.tags ?? []), ...(value.tags ?? [])],
+      tags,
       Component: Decorated,
     });
   }

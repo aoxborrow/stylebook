@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { slug, storyId, storyNameFromExport } from '../csf.tsx';
+import { isHidden, slug, storyId, storyNameFromExport } from '../csf.tsx';
 import type { ManifestCategory, ManifestComponent, ManifestStory } from '../manifest.ts';
 import type { ResolvedConfig } from './config.ts';
 import { lineAt, read, SOURCE_FILE, STORIES_FILE, TEST_FILE, walk } from './files.ts';
@@ -24,6 +24,12 @@ const storyNames = (source: string) =>
     [...source.matchAll(/^export const (\w+)[^\n]*\{\n\s+name: (['"`])([^\n]+?)\2/gm)].map(
       match => [match[1], match[3]]
     )
+  );
+
+// the tags a piece of a stories file sets: tags: ['autodocs', '!dev']
+const tagsIn = (text: string): string[] =>
+  [...(/\btags:\s*\[([^\]]*)\]/.exec(text)?.[1].matchAll(/['"`]([^'"`]+)['"`]/g) ?? [])].map(
+    match => match[1]
   );
 
 // the component a stories file is for: the file beside it without .stories, or the stories
@@ -53,12 +59,22 @@ export function readComponent(
     path.posix.basename(file).replace(STORIES_FILE, '');
   const parts = title.split('/');
   const names = storyNames(source);
-  const stories: ManifestStory[] = [...source.matchAll(/^export const (\w+)/gm)].map(match => ({
-    exportName: match[1],
-    name: names.get(match[1]) ?? storyNameFromExport(match[1]),
-    id: storyId(title, match[1]),
-    line: lineAt(source, match.index),
-  }));
+  const exports = [...source.matchAll(/^export const (\w+)/gm)];
+  // the tags written before the first story are the file's, and the ones in a story's own
+  // text are its own: one left with '!dev' is kept out, as Storybook keeps it out of its sidebar
+  const fileTags = tagsIn(source.slice(0, exports[0]?.index ?? source.length));
+  const stories: ManifestStory[] = exports.flatMap((match, index) => {
+    const own = tagsIn(source.slice(match.index, exports[index + 1]?.index ?? source.length));
+    if (isHidden([...fileTags, ...own])) return [];
+    return [
+      {
+        exportName: match[1],
+        name: names.get(match[1]) ?? storyNameFromExport(match[1]),
+        id: storyId(title, match[1]),
+        line: lineAt(source, match.index),
+      },
+    ];
+  });
   const own = componentFile(root, file);
   return {
     slug: slug(title),

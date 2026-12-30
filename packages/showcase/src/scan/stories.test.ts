@@ -63,6 +63,30 @@ describe('readComponent', () => {
     });
   });
 
+  test("leaves out a story tagged '!dev', by itself or by its file", () => {
+    const source = `const meta = { title: 'Layout/Card', tags: ['autodocs'] };
+export default meta;
+export const Default = {};
+export const ShouldOpen = {
+  name: 'when clicked, should open',
+  tags: ["!dev", "!autodocs"],
+  play: async () => {},
+};
+export const Wide = { args: { wide: true } };
+`;
+    const names = (text: string) =>
+      readComponent(root, 'components/Card.stories.tsx', text).stories.map(
+        story => story.exportName
+      );
+    expect(names(source)).toEqual(['Default', 'Wide']);
+    // a file that hides all of its stories, and one that takes the tag back
+    const hidden = source.replace("tags: ['autodocs']", "tags: ['!dev']").replace('"!dev", ', '');
+    expect(names(hidden)).toEqual([]);
+    expect(names(hidden.replace('{ args: { wide: true } }', "{ tags: ['dev'] }"))).toEqual([
+      'Wide',
+    ]);
+  });
+
   test('a file with no title is named for its file, in no category', () => {
     const component = readComponent(
       root,
