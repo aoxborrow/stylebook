@@ -46,7 +46,9 @@ const link = (name: string) => screen.queryByRole('link', { name });
 const arrow = (name: RegExp) => screen.getByRole('button', { name });
 
 beforeEach(() => {
-  Element.prototype.scrollIntoView ??= () => {};
+  if (!('scrollIntoView' in Element.prototype)) {
+    Object.assign(Element.prototype, { scrollIntoView: () => {} });
+  }
   localStorage.clear();
   delete document.documentElement.dataset.stylebookNav;
 });

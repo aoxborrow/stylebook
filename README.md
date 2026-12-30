@@ -564,7 +564,7 @@ yarn example:next    # build the library, then the Next.js example on http://loc
 yarn build           # the library, to packages/stylebook/dist
 yarn test            # the library's tests, and every stock story on the demo's components
 yarn check           # the rules, on the demo
-yarn lint            # types and formatting
+yarn lint            # types, ESLint and formatting
 ```
 
 To release a version: set it in `packages/stylebook/package.json`, commit, and push a tag of
@@ -613,7 +613,6 @@ What changed on the way:
   prop's type are built. Not built: a prop whose type is declared away from the signature, a
   way to name the parent a part needs, and examples written in a doc comment.
   [docs/research.md](docs/research.md#stories-defined-in-the-component) has the thinking.
-- ESLint. Types, tests and Prettier run.
 
 ## License
 

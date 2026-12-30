@@ -29,7 +29,7 @@ export function StylebookClient({ manifest }: { manifest: Manifest }) {
       loaders={loaders}
       basePath="/stylebook"
       pathname={pathname}
-      navigate={router.push}
+      navigate={href => router.push(href)}
     />
   );
 }

@@ -356,8 +356,8 @@ export function ThemePage() {
       const nodes = page.current?.querySelectorAll<HTMLElement>('[data-stylebook-token]') ?? [];
       setMeasured(
         Object.fromEntries(
-          [...nodes].map(node => [
-            node.dataset.stylebookToken,
+          [...nodes].map((node): [string, string] => [
+            node.dataset.stylebookToken ?? '',
             measure(node.dataset.stylebookScale, node),
           ])
         )

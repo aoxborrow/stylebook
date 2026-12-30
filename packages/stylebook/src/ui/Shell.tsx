@@ -168,9 +168,13 @@ export function Shell({
   // click. Its arrow closes it again, or opens it, without leaving the page. Only the ones
   // that have been opened or closed are kept
   const [opened, setOpened] = useState(() => withPageOpen(new Map(), sections, path));
-  useEffect(() => {
+  // on a new page, or a new list of sections, as it renders and not after: an effect would
+  // draw the panel once without the page's own list open
+  const [shown, setShown] = useState({ sections, path });
+  if (shown.sections !== sections || shown.path !== path) {
+    setShown({ sections, path });
     setOpened(current => withPageOpen(current, sections, path));
-  }, [sections, path]);
+  }
   const setOpenFor = (key: string, open: boolean) => {
     setOpened(current => (current.get(key) === open ? current : new Map(current).set(key, open)));
   };

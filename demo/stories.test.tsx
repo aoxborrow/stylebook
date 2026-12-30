@@ -31,7 +31,9 @@ beforeEach(() => {
     removeListener: () => {},
     dispatchEvent: () => false,
   }));
-  Element.prototype.scrollIntoView ??= () => {};
+  if (!('scrollIntoView' in Element.prototype)) {
+    Object.assign(Element.prototype, { scrollIntoView: () => {} });
+  }
 });
 
 const modules = import.meta.glob<StoriesModule>(

@@ -244,6 +244,7 @@ export function resolveConfig(folder: string, config: StylebookConfig = {}): Res
 // Node's own import(), out of a bundler's sight. One that packs this file for a server (Next's)
 // can't follow an import of a path worked out as it runs, and a comment telling it to leave the
 // import alone doesn't survive the build, which wraps the import's argument in a helper
+// eslint-disable-next-line @typescript-eslint/no-implied-eval -- the point: a bundler can't read it
 const nodeImport = new Function('specifier', 'return import(specifier)') as (
   specifier: string
 ) => Promise<unknown>;
@@ -278,7 +279,7 @@ export async function importDefault<T>(file: string): Promise<T | undefined> {
     loaded !== null &&
     'default' in loaded &&
     ('__esModule' in loaded || Object.keys(loaded).length === 1);
-  return (wrapped ? (loaded as { default: unknown }).default : loaded) as T | undefined;
+  return (wrapped ? loaded.default : loaded) as T | undefined;
 }
 
 // a project's config file, if it has one. Node reads a .ts file by leaving out its types, so the
