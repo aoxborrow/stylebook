@@ -2,6 +2,7 @@
   "name": "showcase-repo",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "yarn@4.19.0",
   "engines": {

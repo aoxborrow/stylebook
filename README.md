@@ -65,13 +65,17 @@ site and never passes for part of what it shows.
 
 ## Use it in a project
 
-The package is `@aoxborrow/showcase`. It is not published yet.
+```bash
+yarn add --dev @aoxborrow/showcase
+```
+
+It needs Node 24 or later, and React 18 or later in the project.
 
 ### Standalone
 
 ```bash
-showcase              # the project in this folder, on http://localhost:6100
-showcase path/to/app  # another folder
+yarn showcase              # the project in this folder, on http://localhost:6100
+yarn showcase path/to/app  # another folder
 ```
 
 The standalone server is Vite with one plugin. It uses the project's own Tailwind (the Vite
@@ -527,31 +531,31 @@ classes all carry the `sc:` prefix: write `sc:flex`, never `flex`, in `packages/
 
 ## Where it came from, and what is different
 
-The code started as the `/showcase` route of two Next.js sites, Visitor and dns-tools. Neither
-uses this library yet. Compared with those copies:
+The code started as the `/showcase` route of two Next.js sites, Visitor and dns-tools, each
+with a copy of its own. Compared with those copies:
 
 - **Nothing here imports Next.js.** Links, the current page and the theme switch were Next's
   and `next-themes`'. The component now has a small router and theme switch of its own, and
   takes the site's in props.
 - **Every page renders in the browser.** The patterns, icons and colors pages were server
   components. A pattern that needs the server (an async component, a database read) no longer
-  works.
+  works: it shows components that take their data as props, with sample data in the file.
 - **The stock stories are the package's.** Each site keeps its own copy of them, with its own
   sample text.
-- **Patterns are a flat list.** dns-tools also lists its UI catalog's patterns in groups, from
-  a registry of its own. That stays in dns-tools, as does its own Bento. A group of patterns
-  here is a pattern file.
+- **Patterns are a flat list.** dns-tools also lists a catalog of patterns in groups, from a
+  registry of its own, most of which its stories now show. Here an example of one component is
+  a story, and several together are a pattern file.
 - **A wrapper replaces the layout's providers.** dns-tools wraps the showcase to hide its JSON
   panels, and its test wraps each story in a query client. Here that is the `wrapper` prop, or
   `setup` in the config, and a project's own test.
 - **The typography page is data.** Each site had a page of its own classes. The scale, weights
-  and tracking are now built in, and a site's extra sizes and families go in the config.
-  dns-tools' prose samples are not covered: write them as a pattern.
+  and tracking are now built in, and a site's extra sizes, families and prose classes go in
+  the config.
 - **Both theme shapes are read**, where each site read only its own.
 - **A story's id** follows dns-tools' version, which matches the index Storybook builds
   (`Ipv6` ends `ipv-6`).
-- **New here:** generated variants, the `@showcase` tag, the Theme page, the rail and its
-  shortcut.
+- **New here:** generated variants, the `@showcase` tag, the Theme page, pages of a project's
+  own, the rail and its shortcut.
 - **Not brought over:** Storybook's own config, the shadcn add and restyle scripts, and
   dns-tools' sample MDX helper. They are the sites' tooling, not the showcase's.
 
@@ -569,6 +573,10 @@ uses this library yet. Compared with those copies:
   [docs/research.md](docs/research.md#stories-defined-in-the-component) has the thinking.
 - The tab's title under Next.js: Next's metadata wins over the one the component sets.
 - ESLint. Types, tests and Prettier run.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Credits
 

@@ -1,8 +1,30 @@
 {
   "name": "@aoxborrow/showcase",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "See a whole design system at once: every component's stories, the patterns they make, the type, the icons and the colors.",
+  "keywords": [
+    "design-system",
+    "showcase",
+    "storybook",
+    "stories",
+    "csf",
+    "shadcn",
+    "tailwindcss",
+    "react",
+    "components"
+  ],
+  "license": "MIT",
+  "author": "Aaron Oxborrow",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aoxborrow/showcase.git",
+    "directory": "packages/showcase"
+  },
+  "homepage": "https://github.com/aoxborrow/showcase#readme",
+  "bugs": "https://github.com/aoxborrow/showcase/issues",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -35,14 +57,15 @@
   },
   "files": [
     "dist",
-    "stories/base",
-    "stories/link.tsx",
+    "stories",
+    "!stories/tsconfig.json",
     "specimens.css"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tailwindcss -i src/ui/styles.css -o dist/styles.css --minify",
     "icons": "tsx scripts/icons.ts",
-    "prepack": "yarn build"
+    "prepack": "sed 's#](docs/#](https://github.com/aoxborrow/showcase/blob/main/docs/#g' ../../README.md > README.md && yarn build",
+    "postpack": "rm -f README.md"
   },
   "peerDependencies": {
     "react": ">=18",

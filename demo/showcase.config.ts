@@ -8,8 +8,6 @@ const config: ShowcaseConfig = {
   typography: {
     sample: 'Sphinx of black quartz, judge my vow',
   },
-  // a page of the demo's own, in the panel under Colors
-  pages: [{ label: 'Chart colors', file: 'pages/ChartColors.tsx', section: 'colors' }],
 };
 
 export default config;
