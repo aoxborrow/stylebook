@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ComponentType, type ReactNode } from 'react';
 import type { Manifest } from '../manifest.ts';
+import { pageTitle } from '../title.ts';
 import { CHROME_FONT } from './Caption.tsx';
 import { CategoryPage } from './CategoryPage.tsx';
 import { ColorsPage } from './ColorsPage.tsx';
@@ -40,13 +41,14 @@ function toggleTheme() {
   setTheme(next);
 }
 
-// the page a path is, and what the tab is named for it
-function page(manifest: Manifest, path: string): { title?: string; content: ReactNode } {
+// the page a path is. What the tab is named for it is said apart (title.ts), where a server
+// can say it too
+function page(manifest: Manifest, path: string): { content: ReactNode } {
   if (path === COMPONENTS) return { content: <IndexPage /> };
-  if (path === PATTERNS) return { title: 'Patterns', content: <PatternsPage /> };
-  if (path === TYPOGRAPHY) return { title: 'Typography', content: <TypographyPage /> };
-  if (path === ICONS) return { title: 'Icons', content: <IconsPage /> };
-  if (path === THEME) return { title: 'Theme', content: <ThemePage /> };
+  if (path === PATTERNS) return { content: <PatternsPage /> };
+  if (path === TYPOGRAPHY) return { content: <TypographyPage /> };
+  if (path === ICONS) return { content: <IconsPage /> };
+  if (path === THEME) return { content: <ThemePage /> };
   const [, section, slug] = path.split('/');
   if (section === 'components') {
     // the categories keep the order of the first view and the side panel, which the links to
@@ -55,7 +57,6 @@ function page(manifest: Manifest, path: string): { title?: string; content: Reac
     const category = manifest.categories[index];
     if (category) {
       return {
-        title: category.name,
         content: (
           <CategoryPage
             category={category}
@@ -68,17 +69,16 @@ function page(manifest: Manifest, path: string): { title?: string; content: Reac
   }
   if (section === 'pages') {
     const custom = manifest.pages.find(candidate => candidate.slug === slug);
-    if (custom) return { title: custom.label, content: <CustomPage page={custom} /> };
+    if (custom) return { content: <CustomPage page={custom} /> };
   }
   if (section === 'colors') {
     // the colors are on up to three pages, and their own address opens the first
     const colors = manifest.colors.find(candidate => candidate.slug === slug) ?? manifest.colors[0];
     if (colors && (slug === undefined || colors.slug === slug)) {
-      return { title: `${colors.label} · Colors`, content: <ColorsPage page={colors} /> };
+      return { content: <ColorsPage page={colors} /> };
     }
   }
   return {
-    title: 'Not found',
     content: (
       <p
         className={cx(
@@ -107,10 +107,11 @@ function Routed({
   const sections = useMemo(() => buildNav(manifest), [manifest]);
   const search = useMemo(() => buildSearch(manifest), [manifest]);
   const value = useMemo(() => ({ manifest, loaders }), [manifest, loaders]);
-  const { title, content } = page(manifest, router.path);
+  const { content } = page(manifest, router.path);
+  const title = pageTitle(manifest, router.path);
   useEffect(() => {
-    document.title = title ? `${title} · ${manifest.title}` : manifest.title;
-  }, [title, manifest.title]);
+    document.title = title;
+  }, [title]);
   // the theme the switch last set, where the page's own script hasn't set it already
   useEffect(() => {
     if (onToggleTheme) return;

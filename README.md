@@ -126,8 +126,14 @@ yarn example:next
 ```tsx
 // app/stylebook/[[...path]]/page.tsx
 import '@aoxborrow/stylebook/styles.css';
-import { scan } from '@aoxborrow/stylebook/scan';
+import { pageTitle, scan } from '@aoxborrow/stylebook/scan';
 import { StylebookClient } from './client';
+
+// the tab's title, which Next writes from here: 'Layout · Stylebook'
+export async function generateMetadata({ params }: { params: Promise<{ path?: string[] }> }) {
+  const { path = [] } = await params;
+  return { title: pageTitle(await scan(process.cwd()), `/${path.join('/')}`) };
+}
 
 export default async function StylebookPage() {
   return <StylebookClient manifest={await scan(process.cwd())} />;
@@ -607,7 +613,6 @@ What changed on the way:
   prop's type are built. Not built: a prop whose type is declared away from the signature, a
   way to name the parent a part needs, and examples written in a doc comment.
   [docs/research.md](docs/research.md#stories-defined-in-the-component) has the thinking.
-- The tab's title under Next.js: Next's metadata wins over the one the component sets.
 - ESLint. Types, tests and Prettier run.
 
 ## License

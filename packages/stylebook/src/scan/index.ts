@@ -11,6 +11,7 @@ import { scanTypography } from './typography.ts';
 export { defineConfig, loadConfig, resolveConfig } from './config.ts';
 export type { IconFamily, ResolvedConfig, StylebookConfig } from './config.ts';
 export type * from '../manifest.ts';
+export { pageTitle } from '../title.ts';
 
 // everything the stylebook shows of a project, read from its files: the components that have
 // stories, the patterns, the icons the code imports, the palettes and the theme's tokens
