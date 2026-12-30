@@ -1,4 +1,6 @@
 .yarn
+# other sessions' worktrees, which are checkouts of their own
+.claude
 dist
 .next
 next-env.d.ts
