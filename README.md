@@ -1,4 +1,4 @@
-# Showcase
+# Stylebook
 
 See a whole design system at once: every component's stories on one page per category, the
 patterns they make together, the type, the icons, the colors and the rest of the theme. It is
@@ -8,8 +8,8 @@ components consistent with the old ones.
 It reads the stories files Storybook reads, without Storybook. It is not a Storybook
 replacement: there are no controls, no addons and no docs pages.
 
-The name is a working one. [docs/research.md](docs/research.md) has the similar tools and the
-names looked at.
+[docs/research.md](docs/research.md) has the similar tools, and the names looked at before
+this one.
 
 ## Run the demo
 
@@ -20,7 +20,7 @@ yarn install
 yarn standalone
 ```
 
-That opens the showcase of the project in `demo/` at http://localhost:6100: all 64 stock shadcn
+That opens the stylebook of the project in `demo/` at http://localhost:6100: all 64 stock shadcn
 components, and the two boards shadcn/create shows a theme on, under shadcn's stock theme. The
 demo has no stories of its own: every story it shows is one the package ships
 ([Stock stories](#stock-stories)).
@@ -66,7 +66,7 @@ site and never passes for part of what it shows.
 ## Use it in a project
 
 ```bash
-yarn add --dev @aoxborrow/showcase
+yarn add --dev @aoxborrow/stylebook
 ```
 
 It needs Node 24 or later, and React 18 or later in the project.
@@ -74,21 +74,21 @@ It needs Node 24 or later, and React 18 or later in the project.
 ### Standalone
 
 ```bash
-yarn showcase              # the project in this folder, on http://localhost:6100
-yarn showcase path/to/app  # another folder
+yarn stylebook              # the project in this folder, on http://localhost:6100
+yarn stylebook path/to/app  # another folder
 ```
 
 The standalone server is Vite with one plugin. It uses the project's own Tailwind (the Vite
 plugin if the project has it, or else its PostCSS config) and its `tsconfig.json` paths, and it
 loads the CSS files the config names. It writes nothing into the project but Vite's cache
-(`node_modules/.showcase`, or `--cache-dir`).
+(`node_modules/.stylebook`, or `--cache-dir`).
 
 A project made with shadcn (one with a `components.json`) needs no setup: its components show
-with the package's stories, and its theme file is found. Add this line to the CSS the showcase
+with the package's stories, and its theme file is found. Add this line to the CSS the stylebook
 loads, for the classes the typography and theme pages draw with:
 
 ```css
-@import '@aoxborrow/showcase/specimens.css';
+@import '@aoxborrow/stylebook/specimens.css';
 ```
 
 A component that imports `next/link`, `next/image` or `next/navigation` gets a plain stand-in
@@ -106,21 +106,21 @@ yarn example:next
 ```
 
 ```tsx
-// app/showcase/[[...path]]/page.tsx
-import '@aoxborrow/showcase/styles.css';
-import { scan } from '@aoxborrow/showcase/scan';
-import { ShowcaseClient } from './client';
+// app/stylebook/[[...path]]/page.tsx
+import '@aoxborrow/stylebook/styles.css';
+import { scan } from '@aoxborrow/stylebook/scan';
+import { StylebookClient } from './client';
 
-export default async function ShowcasePage() {
-  return <ShowcaseClient manifest={await scan(process.cwd())} />;
+export default async function StylebookPage() {
+  return <StylebookClient manifest={await scan(process.cwd())} />;
 }
 ```
 
 ```tsx
-// app/showcase/[[...path]]/client.tsx
+// app/stylebook/[[...path]]/client.tsx
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
-import { Showcase, type Loaders, type Manifest } from '@aoxborrow/showcase';
+import { Stylebook, type Loaders, type Manifest } from '@aoxborrow/stylebook';
 
 const loaders: Loaders = {
   stories: file => import(`../../../components/${file.slice(11, -12)}.stories.tsx`),
@@ -132,13 +132,13 @@ const loaders: Loaders = {
   pattern: file => import(`../../../patterns/${file.slice(9, -12)}.pattern.tsx`),
 };
 
-export function ShowcaseClient({ manifest }: { manifest: Manifest }) {
+export function StylebookClient({ manifest }: { manifest: Manifest }) {
   const router = useRouter();
   return (
-    <Showcase
+    <Stylebook
       manifest={manifest}
       loaders={loaders}
-      basePath="/showcase"
+      basePath="/stylebook"
       pathname={usePathname()}
       navigate={router.push}
     />
@@ -153,26 +153,26 @@ brings a group of icons. Keeping the route out of a production build is the site
 Three things differ from the standalone server, each found by putting the package on a real
 site's route:
 
-- **Everything shown is client code.** `<Showcase>` is a client component, so each file a
+- **Everything shown is client code.** `<Stylebook>` is a client component, so each file a
   loader can reach is bundled for the browser. Stories are written for that. A `component`
   loader over the whole `components` folder would take in every file there, and one that
   imports `next/headers` or `server-only` then fails the build: point it at the folder whose
   components have variants, as above. A pattern can't be a server component either.
 - **The package's stories don't stand in.** A bundler given one `import()` for them takes all
   64, and the ones for components the project doesn't have fail to build. Copy them in once
-  with `showcase copy --all` ([Stock stories](#stock-stories)), and set `stockStories: false`.
-- **The CSS** is the site's own, plus a file the showcase's route imports for the classes only
-  stories and patterns use, with `@import '@aoxborrow/showcase/specimens.css'` among its other
+  with `stylebook copy --all` ([Stock stories](#stock-stories)), and set `stockStories: false`.
+- **The CSS** is the site's own, plus a file the stylebook's route imports for the classes only
+  stories and patterns use, with `@import '@aoxborrow/stylebook/specimens.css'` among its other
   imports at the top.
 
 ### In a Vite app
 
-`showcase()` from `@aoxborrow/showcase/vite` provides `virtual:showcase`, which exports
-`manifest`, `loaders` and `Wrapper`. Mount `<Showcase>` with them on any route.
+`stylebook()` from `@aoxborrow/stylebook/vite` provides `virtual:stylebook`, which exports
+`manifest`, `loaders` and `Wrapper`. Mount `<Stylebook>` with them on any route.
 
 ## Stories
 
-A component is in the showcase when it has stories. There are three ways it gets them, tried in
+A component is in the stylebook when it has stories. There are three ways it gets them, tried in
 this order.
 
 ### A project's own stories
@@ -181,7 +181,7 @@ A stories file sits beside its component: `components/ui/button.stories.tsx`. It
 Story Format 3, the format Storybook reads.
 
 ```tsx
-import type { Meta, StoryObj } from '@aoxborrow/showcase/csf';
+import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Button } from '@/components/ui/button';
 
 const meta = {
@@ -213,10 +213,10 @@ export const Outline: Story = { args: { variant: 'outline' } };
 ### Stock stories
 
 The package ships stories for shadcn's stock components: 64 files, 446 stories, in
-`packages/showcase/stories/base`. A project doesn't copy them. The scanner looks beside each
+`packages/stylebook/stories/base`. A project doesn't copy them. The scanner looks beside each
 component first, and where a stock component has no stories file of its own, the package's
 stand in. So a project that has only installed its shadcn components already has every one of
-them in its showcase.
+them in its stylebook.
 
 - **A project's own stories win.** Once `components/ui/button.stories.tsx` exists, the package's
   button stories are no longer used.
@@ -225,8 +225,8 @@ them in its showcase.
 - **A story is used only where the project has everything it imports**: the other components it
   shows (the card's stories also draw a button), and the packages (`lucide-react`,
   `recharts`). Otherwise that component is left out.
-- **Its path in the showcase** is the name it is imported by,
-  `@aoxborrow/showcase/stories/base/button.stories.tsx:22`.
+- **Its path in the stylebook** is the name it is imported by,
+  `@aoxborrow/stylebook/stories/base/button.stories.tsx:22`.
 - **To turn them off**, set `stockStories: false` in the config.
 
 They were written against the components as the shadcn CLI wrote them on 24 December 2026, so
@@ -234,13 +234,13 @@ a component a project has restyled or changed may not fit its stock story. Copy 
 change it:
 
 ```bash
-showcase copy button card     # these two
-showcase copy --all           # every component shown with the package's stories
-showcase copy button --force  # replace stories the project already has
+stylebook copy button card     # these two
+stylebook copy --all           # every component shown with the package's stories
+stylebook copy button --force  # replace stories the project already has
 ```
 
-`showcase copy` writes the package's story beside the component, as
-`components/ui/button.stories.tsx`, where the project owns it and the showcase reads it in
+`stylebook copy` writes the package's story beside the component, as
+`components/ui/button.stories.tsx`, where the project owns it and the stylebook reads it in
 place of the package's. It names the project's files by the project's own alias, and a helper
 the story took from the package is written into the file. Pass `--root <folder>` for a project
 in another folder.
@@ -268,11 +268,11 @@ line of the `cva` to copy.
 
 - **What goes inside the component** is its own name, or the text of a `@sample` tag in its
   file. A size named `icon` or `icon-…` gets a `+`, since text would spill out of it.
-- **A component with no stories at all** is listed when its file carries a `@showcase` tag, in
+- **A component with no stories at all** is listed when its file carries a `@stylebook` tag, in
   a line comment or a block:
 
   ```tsx
-  // @showcase Data display/Status badge
+  // @stylebook Data display/Status badge
   // @sample Fixed
   ```
 
@@ -359,7 +359,7 @@ The icons page shows the icons the project draws with, not the thousands a packa
 
 - **Each icon says how many files import it**, and its title lists them.
 - **Three groups** in each family: the icons the site uses, the ones only stories, patterns and
-  showcase files import, and the project's own that nothing imports.
+  stylebook files import, and the project's own that nothing imports.
 
 In a site with its own loaders, the `icons` loader brings a group: a package's exports, or the
 project's icons by their files' names.
@@ -402,7 +402,7 @@ Under each step is what the page works it out to (10px), what the theme file wri
 (`calc(var(--radius) * 0.8)`) and the line to copy. A step the file leaves alone says
 "Tailwind's default". A step the theme adds (`--radius-card`) is listed after Tailwind's.
 
-The examples are plain boxes in the showcase's own grays, not the project's components. Each
+The examples are plain boxes in the stylebook's own grays, not the project's components. Each
 takes only the scale it is about from the project, so it works before the project has any
 components, and a key under it says which class each part uses. The classes are the ones
 shadcn's stock components use: `rounded-xl` and `shadow-xs` on a card, `rounded-md` on a field,
@@ -413,13 +413,13 @@ that is what `specimens.css` is for.
 
 ## Pages of your own
 
-For what a site has that no page of the showcase covers (a table of each product's color, a
+For what a site has that no page of the stylebook covers (a table of each product's color, a
 voice guide), write a component and list its file in the config:
 
 ```ts
 pages: [
-  { label: 'Tools', file: 'app/showcase/ToolColors.tsx', section: 'colors' },
-  { label: 'Voice', file: 'app/showcase/Voice.tsx' },
+  { label: 'Tools', file: 'app/stylebook/ToolColors.tsx', section: 'colors' },
+  { label: 'Voice', file: 'app/stylebook/Voice.tsx' },
 ],
 ```
 
@@ -439,14 +439,15 @@ pages: [
 ## Config
 
 A project with a `components.json` needs no config. One that keeps its code under `src` is
-found by the `@/*` path in its `tsconfig.json`. To change a default, write `showcase.config.ts`
-at the project's root:
+found by the `@/*` path in its `tsconfig.json`. To change a default, write `stylebook.config.ts`
+at the project's root (`stylebook.config.mts` where the package.json says
+`"type": "commonjs"`):
 
 ```ts
-import type { ShowcaseConfig } from '@aoxborrow/showcase/scan';
+import type { StylebookConfig } from '@aoxborrow/stylebook/scan';
 
-const config: ShowcaseConfig = {
-  title: 'Showcase', // the name on the rail and the panel
+const config: StylebookConfig = {
+  title: 'Stylebook', // the name on the rail and the panel
   stories: ['components'], // folders searched for stories files
   patterns: ['patterns'], // folders searched for patterns
   stock: 'components/ui', // the stock components' folder
@@ -459,7 +460,7 @@ const config: ShowcaseConfig = {
   typography: { sample: 'Sample text' }, // and sizes, families, colors, prose
   pages: [], // pages of the project's own
   css: ['app/globals.css'], // standalone: the CSS files to load
-  setup: 'showcase.setup.tsx', // standalone: a module that exports Wrapper, for providers
+  setup: 'stylebook.setup.tsx', // standalone: a module that exports Wrapper, for providers
   theme: 'dark', // standalone: the theme a first visit opens in
 };
 
@@ -467,7 +468,7 @@ export default config;
 ```
 
 `setup` is for what the components need around them. The module exports `Wrapper`, a component
-put around everything the showcase shows:
+put around everything the stylebook shows:
 
 ```tsx
 export function Wrapper({ children }: { children: React.ReactNode }) {
@@ -478,12 +479,12 @@ export function Wrapper({ children }: { children: React.ReactNode }) {
 ## The rules it checks
 
 ```bash
-showcase check        # this folder; exits 1 if a rule is broken
+stylebook check        # this folder; exits 1 if a rule is broken
 ```
 
-Or `check()` from `@aoxborrow/showcase/checks` in a test.
+Or `check()` from `@aoxborrow/stylebook/checks` in a test.
 
-- **No orphans.** A component the showcase lists (by its stories, or by a `@showcase` tag) that
+- **No orphans.** A component the stylebook lists (by its stories, or by a `@stylebook` tag) that
   only its stories, tests and patterns import is an error. The stock components are exempt,
   since one can be installed ahead of its first use.
 - **Every stock component has stories**, its own or the package's.
@@ -494,12 +495,12 @@ checks.
 
 ## How it works
 
-Three parts, in `packages/showcase/src`:
+Three parts, in `packages/stylebook/src`:
 
 - **The scanner** (`scan/`) reads a project's files as text and returns a manifest: plain data
   that says what there is. It runs nothing and loads no component. It needs Node and nothing
   else.
-- **The component** (`ui/`, exported as `<Showcase>`) draws the manifest. It is React and
+- **The component** (`ui/`, exported as `<Stylebook>`) draws the manifest. It is React and
   nothing else: no Next.js, no router, no icon package. Its styles are built ahead of time with
   a prefix (`sc:`), so it needs no Tailwind in the site and can't meet the site's classes.
 - **The loaders** bring a project's code to the component: a stories file, a component's own
@@ -509,29 +510,29 @@ Three parts, in `packages/showcase/src`:
 
 ## The repository
 
-| Folder                      | What it is                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `packages/showcase`         | The library                                                                                            |
-| `packages/showcase/stories` | The stories the package ships for shadcn's stock components                                            |
-| `demo`                      | A barebones project for the standalone server: stock shadcn and two boards, with no stories of its own |
-| `examples/next`             | The showcase on a route of a Next.js app                                                               |
-| `docs/research.md`          | Similar tools, and the names looked at                                                                 |
+| Folder                       | What it is                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `packages/stylebook`         | The library                                                                                            |
+| `packages/stylebook/stories` | The stories the package ships for shadcn's stock components                                            |
+| `demo`                       | A barebones project for the standalone server: stock shadcn and two boards, with no stories of its own |
+| `examples/next`              | The stylebook on a route of a Next.js app                                                              |
+| `docs/research.md`           | Similar tools, and the names looked at                                                                 |
 
 ```bash
 yarn standalone      # the demo, from the library's source
 yarn example:next    # build the library, then the Next.js example on http://localhost:6200
-yarn build           # the library, to packages/showcase/dist
+yarn build           # the library, to packages/stylebook/dist
 yarn test            # the library's tests, and every stock story on the demo's components
 yarn check           # the rules, on the demo
 yarn lint            # types and formatting
 ```
 
-The frame's icons are copied from Lucide by `yarn workspace @aoxborrow/showcase icons`. Its
-classes all carry the `sc:` prefix: write `sc:flex`, never `flex`, in `packages/showcase/src/ui`.
+The frame's icons are copied from Lucide by `yarn workspace @aoxborrow/stylebook icons`. Its
+classes all carry the `sc:` prefix: write `sc:flex`, never `flex`, in `packages/stylebook/src/ui`.
 
 ## Where it came from
 
-Showcase started as the `/showcase` page of [dns.tools](https://dns.tools), which looks up DNS,
+Stylebook started as the `/showcase` page of [dns.tools](https://dns.tools), which looks up DNS,
 WHOIS, DNSSEC and email records. If you need
 [domain monitoring or security APIs](https://dns.tools), check it out. The page was pulled out
 into this library so other sites could have the same one.
@@ -550,15 +551,15 @@ What changed on the way:
 - **Both theme shapes are read**: shadcn's variables under `:root`, and a Tailwind theme's own
   `--color-*`.
 - **A story's id** matches the one Storybook's index builds (`Ipv6` ends `ipv-6`).
-- **New here:** generated variants, the `@showcase` tag, the Theme page, pages of a project's
+- **New here:** generated variants, the `@stylebook` tag, the Theme page, pages of a project's
   own, the rail and its shortcut.
 
 ## Not built yet
 
-- A static build of the standalone showcase, to deploy it as a preview.
+- A static build of the standalone stylebook, to deploy it as a preview.
 - Stock stories for the Radix components.
 - Stock stories standing in on a route of a Next.js app. There they are copied in
-  (`showcase copy --all`).
+  (`stylebook copy --all`).
 - Stand-ins in the standalone server for the rest of what Next gives a site: `next/font`, an
   image import as an object with its size, and Node's modules in the browser (`node:url`).
 - More from the component itself. The two tags and the `cva` variants are built. Not built:

@@ -1,11 +1,11 @@
 {
-  "name": "showcase-demo",
+  "name": "stylebook-demo",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "A barebones project for the showcase to show: every stock shadcn component, with no stories of its own (the package's stand in), and the two boards shadcn/create shows a theme on.",
+  "description": "A barebones project for the stylebook to show: every stock shadcn component, with no stories of its own (the package's stand in), and the two boards shadcn/create shows a theme on.",
   "dependencies": {
-    "@aoxborrow/showcase": "workspace:*",
+    "@aoxborrow/stylebook": "workspace:*",
     "@base-ui/react": "^1.9.0",
     "@shadcn/react": "^0.3.1",
     "class-variance-authority": "^0.7.1",

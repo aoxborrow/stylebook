@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@aoxborrow/showcase/csf';
+import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Button } from '@/components/Button';
 
 const meta = {

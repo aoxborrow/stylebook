@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
-/* the classes the showcase's typography page sets its samples in. A real site keeps this in a
-   CSS file only its showcase route loads */
-@import '@aoxborrow/showcase/specimens.css';
+/* the classes the stylebook's typography page sets its samples in. A real site keeps this in a
+   CSS file only its stylebook route loads */
+@import '@aoxborrow/stylebook/specimens.css';
 
 @custom-variant dark (&:is(.dark *));
 

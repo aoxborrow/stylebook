@@ -108,13 +108,14 @@ cases, generated variants from `cva`, and a ride-along stories file where a stor
 components or sample data that would not fit in a comment.
 
 Built so far: the variants of each `cva`, drawn as a generated story, and two tags in a
-comment (`@showcase` lists a component that has no stories file, `@sample` sets the text put
+comment (`@stylebook` lists a component that has no stories file, `@sample` sets the text put
 inside it). The README's "Generated variants" has how it works. Not built: variants from a
 prop's union type, a way to name the parent a part needs, and examples in a doc comment.
 
 ## The name
 
-`showcase` is the working name. It may change.
+The name is `stylebook`, chosen on 30 December 2026 from the ones below. Until then it was
+`showcase`, the name the first site's page had.
 
 ### showcase
 
@@ -162,7 +163,8 @@ a name: it suggests color only, not components and type.
 
 ### showroom and stylebook
 
-Looked at on 29 December 2026, on npm and GitHub. Neither has a popular JavaScript project.
+Looked at on 29 December 2026, on npm and GitHub. Neither has a popular JavaScript project, and
+`stylebook` was the one chosen.
 Both unscoped npm names are taken by dead packages.
 
 | Name        | Projects like this one with that name                                                                                                                                                                                                                                                                                                                                                             | Everything else with the name                                                                                        |

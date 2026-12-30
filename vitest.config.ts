@@ -10,16 +10,16 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@aoxborrow\/showcase\/scan$/,
-        replacement: path.join(root, 'packages/showcase/src/scan/index.ts'),
+        find: /^@aoxborrow\/stylebook\/scan$/,
+        replacement: path.join(root, 'packages/stylebook/src/scan/index.ts'),
       },
       {
-        find: /^@aoxborrow\/showcase\/(.+)$/,
-        replacement: path.join(root, 'packages/showcase/src/$1'),
+        find: /^@aoxborrow\/stylebook\/(.+)$/,
+        replacement: path.join(root, 'packages/stylebook/src/$1'),
       },
       {
-        find: /^@aoxborrow\/showcase$/,
-        replacement: path.join(root, 'packages/showcase/src/index.ts'),
+        find: /^@aoxborrow\/stylebook$/,
+        replacement: path.join(root, 'packages/stylebook/src/index.ts'),
       },
       { find: /^@\//, replacement: `${path.join(root, 'demo')}/` },
     ],

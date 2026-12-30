@@ -1,0 +1,215 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { resolveConfig } from './config.ts';
+import { scanComponents } from './stories.ts';
+import {
+  declaredComponents,
+  entries,
+  exportedNames,
+  readCva,
+  readTags,
+  readVariantSets,
+} from './variants.ts';
+
+// as shadcn's CLI writes a component
+const BUTTON = `import { cva, type VariantProps } from "class-variance-authority"
+
+const buttonVariants = cva(
+  "inline-flex items-center [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground",
+        // the quiet one
+        outline:
+          "border-border bg-background hover:bg-muted",
+        link: "underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 gap-1.5 px-2.5",
+        sm: "h-8 rounded-[min(var(--radius-md),10px)] px-2.5",
+        icon: "size-9",
+        "icon-sm": "size-8",
+      },
+    },
+    compoundVariants: [{ variant: "link", size: "sm", class: "px-0" }],
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
+
+function Button({
+  className,
+  variant = "default",
+  size = "default",
+  ...props
+}: Props & VariantProps<typeof buttonVariants>) {
+  return (
+    <button className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  )
+}
+
+function ButtonLabel({ children }: { children: React.ReactNode }) {
+  return <span>{children}</span>
+}
+
+export { Button, ButtonLabel, buttonVariants }
+`;
+
+describe('entries', () => {
+  test('reads the properties of an object, whatever their values hold', () => {
+    expect(
+      entries(`
+        plain: 'a, b',
+        "quoted-key": \`x { y } z\`, // a note, with a comma
+        nested: { inner: [1, 2], other: fn(a, b) },
+        ...spread,
+        last: true
+      `)
+    ).toEqual([
+      { key: 'plain', value: "'a, b'" },
+      { key: 'quoted-key', value: '`x { y } z`' },
+      { key: 'nested', value: '{ inner: [1, 2], other: fn(a, b) }' },
+      { key: 'last', value: 'true' },
+    ]);
+  });
+});
+
+describe('readCva', () => {
+  test('reads each dimension, its values in order and its default', () => {
+    expect(readCva(BUTTON)).toEqual([
+      {
+        name: 'buttonVariants',
+        line: 3,
+        dimensions: [
+          { prop: 'variant', values: ['default', 'outline', 'link'], default: 'default' },
+          { prop: 'size', values: ['default', 'sm', 'icon', 'icon-sm'], default: 'default' },
+        ],
+      },
+    ]);
+  });
+
+  test('a cva with no variants is left out, and a boolean one keeps its keys', () => {
+    const source = `
+      const triggerStyle = cva('inline-flex h-9')
+      const toggle = cva(['base', 'more'], { variants: { pressed: { true: 'on', false: 'off' } } })
+    `;
+    expect(readCva(source)).toEqual([
+      {
+        name: 'toggle',
+        line: 3,
+        dimensions: [{ prop: 'pressed', values: ['true', 'false'], default: undefined }],
+      },
+    ]);
+  });
+});
+
+describe('declaredComponents and exportedNames', () => {
+  test('finds the components at the top of the file, whole', () => {
+    const components = declaredComponents(BUTTON);
+    expect(components.map(component => [component.name, component.line])).toEqual([
+      ['Button', 29],
+      ['ButtonLabel', 40],
+    ]);
+    // past the brace that closes its props, to the end of its body
+    expect(components[0].text).toContain('buttonVariants({ variant, size, className })');
+    expect(components[0].text).not.toContain('ButtonLabel');
+  });
+
+  test('reads a list of exports and the ones written on a declaration', () => {
+    expect([...exportedNames(BUTTON)]).toEqual(['Button', 'ButtonLabel', 'buttonVariants']);
+    expect([
+      ...exportedNames(
+        `export function Card() {}\nexport const Row = () => null\nexport { A as B }`
+      ),
+    ]).toEqual(['Card', 'Row', 'B']);
+  });
+});
+
+describe('readVariantSets', () => {
+  test('gives a cva to the exported component that calls it', () => {
+    expect(readVariantSets(BUTTON, 'components/ui/button.tsx')).toEqual([
+      {
+        component: 'Button',
+        name: 'buttonVariants',
+        source: 'components/ui/button.tsx:3',
+        dimensions: readCva(BUTTON)[0].dimensions,
+        sample: undefined,
+      },
+    ]);
+  });
+
+  test('a cva no exported component calls has no set', () => {
+    const source = BUTTON.replace(
+      'export { Button, ButtonLabel, buttonVariants }',
+      'export { ButtonLabel }'
+    );
+    expect(readVariantSets(source, 'button.tsx')).toEqual([]);
+  });
+});
+
+describe('readTags', () => {
+  test('reads the tags from a line comment or a block', () => {
+    expect(readTags(`// @stylebook Labels/Status badge\n// @sample Fixed\n`)).toEqual({
+      title: 'Labels/Status badge',
+      sample: 'Fixed',
+    });
+    expect(readTags(`/**\n * A label.\n * @stylebook Labels\n */`)).toEqual({
+      title: 'Labels',
+      sample: undefined,
+    });
+    expect(readTags(`const text = 'write @stylebook Labels in a comment';`)).toEqual({
+      title: undefined,
+      sample: undefined,
+    });
+  });
+});
+
+describe('scanComponents', () => {
+  const story = (title: string) =>
+    `export default { title: '${title}' };\nexport const Default = {};\n`;
+
+  test('lists a tagged component with no stories file, and reads variants beside stories', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'variants-'));
+    const write = (file: string, source: string) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), source);
+    };
+    write('components/ui/button.tsx', BUTTON);
+    write('components/ui/button.stories.tsx', story('Actions and forms/Button'));
+    write(
+      'components/StatusBadge.tsx',
+      `// @stylebook Data display\n// @sample Fixed\n${BUTTON.replaceAll('Button', 'StatusBadge').replaceAll('button', 'statusBadge')}`
+    );
+    write(
+      'components/Divider.tsx',
+      `// @stylebook Layout/Rule\nexport function Divider() {\n  return <hr />\n}\n`
+    );
+    write(
+      'components/Plain.tsx',
+      BUTTON.replaceAll('Button', 'Plain').replaceAll('button', 'plain')
+    );
+
+    const components = scanComponents(resolveConfig(root));
+    expect(
+      components.map(component => [
+        component.title,
+        component.path,
+        component.variants.map(set => [set.component, set.dimensions.length, set.sample]),
+      ])
+    ).toEqual([
+      ['Actions and forms/Button', 'components/ui/button.stories.tsx', [['Button', 2, undefined]]],
+      ['Data display/StatusBadge', undefined, [['StatusBadge', 2, 'Fixed']]],
+      ['Layout/Rule', undefined, [['Divider', 0, undefined]]],
+    ]);
+
+    // the config turns the generated variants off, and the tagged components stay listed
+    const off = scanComponents(resolveConfig(root, { variants: false }));
+    expect(off.find(component => component.name === 'Button')?.variants).toEqual([]);
+    expect(off).toHaveLength(3);
+    fs.rmSync(root, { recursive: true });
+  });
+});

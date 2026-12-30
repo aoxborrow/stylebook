@@ -1,8 +1,8 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 
-// no stories file: these two tags list it in the showcase, where its variants are generated
-// @showcase Data display
+// no stories file: these two tags list it in the stylebook, where its variants are generated
+// @stylebook Data display
 // @sample Fixed
 const badgeVariants = cva('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', {
   variants: {

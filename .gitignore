@@ -15,7 +15,7 @@ node_modules
 # Build output
 dist
 # the repository's README, copied in while the package is packed
-packages/showcase/README.md
+packages/stylebook/README.md
 .next
 out
 *.tsbuildinfo

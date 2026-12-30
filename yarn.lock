@@ -19,9 +19,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@aoxborrow/showcase@workspace:*, @aoxborrow/showcase@workspace:packages/showcase":
+"@aoxborrow/stylebook@workspace:*, @aoxborrow/stylebook@workspace:packages/stylebook":
   version: 0.0.0-use.local
-  resolution: "@aoxborrow/showcase@workspace:packages/showcase"
+  resolution: "@aoxborrow/stylebook@workspace:packages/stylebook"
   dependencies:
     "@tailwindcss/cli": "npm:^4.3.5"
     "@types/culori": "npm:^4.0.1"
@@ -42,7 +42,7 @@ __metadata:
     react: ">=18"
     react-dom: ">=18"
   bin:
-    showcase: ./dist/cli.js
+    stylebook: ./dist/cli.js
   languageName: unknown
   linkType: soft
 
@@ -5394,74 +5394,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"showcase-demo@workspace:demo":
-  version: 0.0.0-use.local
-  resolution: "showcase-demo@workspace:demo"
-  dependencies:
-    "@aoxborrow/showcase": "workspace:*"
-    "@base-ui/react": "npm:^1.9.0"
-    "@shadcn/react": "npm:^0.3.1"
-    "@tailwindcss/typography": "npm:^0.5.20"
-    "@tailwindcss/vite": "npm:^4.3.5"
-    class-variance-authority: "npm:^0.7.1"
-    cmdk: "npm:^1.1.1"
-    cn: "npm:^0.5.2"
-    date-fns: "npm:^4.4.0"
-    embla-carousel-react: "npm:^8.6.0"
-    input-otp: "npm:^1.5.0"
-    lucide-react: "npm:^1.92.0"
-    next-themes: "npm:^0.4.6"
-    react: "npm:^19.3.1"
-    react-day-picker: "npm:^10.0.3"
-    react-dom: "npm:^19.3.1"
-    react-qr-code: "npm:^2.2.0"
-    react-resizable-panels: "npm:^4.28.0"
-    recharts: "npm:3.8.0"
-    shadcn: "npm:^4.24.1"
-    shiki: "npm:^4.8.2"
-    sonner: "npm:^2.0.8"
-    tailwindcss: "npm:^4.3.5"
-    tw-animate-css: "npm:^1.5.0"
-  languageName: unknown
-  linkType: soft
-
-"showcase-example-next@workspace:examples/next":
-  version: 0.0.0-use.local
-  resolution: "showcase-example-next@workspace:examples/next"
-  dependencies:
-    "@aoxborrow/showcase": "workspace:*"
-    "@tailwindcss/postcss": "npm:^4.3.5"
-    class-variance-authority: "npm:^0.7.1"
-    next: "npm:^16.5.2"
-    postcss: "npm:^8.5.35"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    tailwindcss: "npm:^4.3.5"
-  languageName: unknown
-  linkType: soft
-
-"showcase-repo@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "showcase-repo@workspace:."
-  dependencies:
-    "@testing-library/dom": "npm:^10.4.2"
-    "@testing-library/jest-dom": "npm:^8.0.0"
-    "@testing-library/react": "npm:^16.3.3"
-    "@types/node": "npm:^24.0.0"
-    "@types/react": "npm:^19.3.4"
-    "@types/react-dom": "npm:^19.3.0"
-    "@vitejs/plugin-react": "npm:^6.3.1"
-    jsdom: "npm:^31.3.0"
-    prettier: "npm:^3.10.3"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    tsx: "npm:^4.23.16"
-    typescript: "npm:^6.0.3"
-    vite: "npm:^8.4.4"
-    vitest: "npm:^5.1.2"
-  languageName: unknown
-  linkType: soft
-
 "signal-exit@npm:^3.0.3":
   version: 3.0.7
   resolution: "signal-exit@npm:3.0.7"
@@ -5628,6 +5560,74 @@ __metadata:
   checksum: 10c0/ae0deaf41c8d1001c5d4fbe16cb553865c1863da4fae036683b474fa926af9fc121e155cb3fc57a68262b2ae7d5b8420aa752c97a6428c315d00efe2a3875679
   languageName: node
   linkType: hard
+
+"stylebook-demo@workspace:demo":
+  version: 0.0.0-use.local
+  resolution: "stylebook-demo@workspace:demo"
+  dependencies:
+    "@aoxborrow/stylebook": "workspace:*"
+    "@base-ui/react": "npm:^1.9.0"
+    "@shadcn/react": "npm:^0.3.1"
+    "@tailwindcss/typography": "npm:^0.5.20"
+    "@tailwindcss/vite": "npm:^4.3.5"
+    class-variance-authority: "npm:^0.7.1"
+    cmdk: "npm:^1.1.1"
+    cn: "npm:^0.5.2"
+    date-fns: "npm:^4.4.0"
+    embla-carousel-react: "npm:^8.6.0"
+    input-otp: "npm:^1.5.0"
+    lucide-react: "npm:^1.92.0"
+    next-themes: "npm:^0.4.6"
+    react: "npm:^19.3.1"
+    react-day-picker: "npm:^10.0.3"
+    react-dom: "npm:^19.3.1"
+    react-qr-code: "npm:^2.2.0"
+    react-resizable-panels: "npm:^4.28.0"
+    recharts: "npm:3.8.0"
+    shadcn: "npm:^4.24.1"
+    shiki: "npm:^4.8.2"
+    sonner: "npm:^2.0.8"
+    tailwindcss: "npm:^4.3.5"
+    tw-animate-css: "npm:^1.5.0"
+  languageName: unknown
+  linkType: soft
+
+"stylebook-example-next@workspace:examples/next":
+  version: 0.0.0-use.local
+  resolution: "stylebook-example-next@workspace:examples/next"
+  dependencies:
+    "@aoxborrow/stylebook": "workspace:*"
+    "@tailwindcss/postcss": "npm:^4.3.5"
+    class-variance-authority: "npm:^0.7.1"
+    next: "npm:^16.5.2"
+    postcss: "npm:^8.5.35"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    tailwindcss: "npm:^4.3.5"
+  languageName: unknown
+  linkType: soft
+
+"stylebook-repo@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "stylebook-repo@workspace:."
+  dependencies:
+    "@testing-library/dom": "npm:^10.4.2"
+    "@testing-library/jest-dom": "npm:^8.0.0"
+    "@testing-library/react": "npm:^16.3.3"
+    "@types/node": "npm:^24.0.0"
+    "@types/react": "npm:^19.3.4"
+    "@types/react-dom": "npm:^19.3.0"
+    "@vitejs/plugin-react": "npm:^6.3.1"
+    jsdom: "npm:^31.3.0"
+    prettier: "npm:^3.10.3"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    tsx: "npm:^4.23.16"
+    typescript: "npm:^6.0.3"
+    vite: "npm:^8.4.4"
+    vitest: "npm:^5.1.2"
+  languageName: unknown
+  linkType: soft
 
 "styled-jsx@npm:5.1.6":
   version: 5.1.6

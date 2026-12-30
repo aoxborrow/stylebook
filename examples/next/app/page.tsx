@@ -10,7 +10,7 @@ export default function HomePage() {
       <Card title="Example site">
         <Badge tone="accent">New</Badge>
         <p className="text-sm text-muted-foreground">
-          The site's own page. Its design system is at <Link href="/showcase">/showcase</Link>.
+          The site's own page. Its design system is at <Link href="/stylebook">/stylebook</Link>.
         </p>
         <Button className="mt-4">Do the thing</Button>
       </Card>

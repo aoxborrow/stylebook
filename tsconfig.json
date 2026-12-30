@@ -16,8 +16,8 @@
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
   "include": [
-    "packages/showcase/src",
-    "packages/showcase/scripts",
+    "packages/stylebook/src",
+    "packages/stylebook/scripts",
     "vitest.config.ts",
     "vitest.setup.ts"
   ]

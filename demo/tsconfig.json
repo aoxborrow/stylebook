@@ -3,9 +3,9 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./*"],
-      "@aoxborrow/showcase": ["../packages/showcase/src/index.ts"],
-      "@aoxborrow/showcase/scan": ["../packages/showcase/src/scan/index.ts"],
-      "@aoxborrow/showcase/*": ["../packages/showcase/src/*"]
+      "@aoxborrow/stylebook": ["../packages/stylebook/src/index.ts"],
+      "@aoxborrow/stylebook/scan": ["../packages/stylebook/src/scan/index.ts"],
+      "@aoxborrow/stylebook/*": ["../packages/stylebook/src/*"]
     }
   },
   "include": ["."],

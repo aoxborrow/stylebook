@@ -1,15 +1,15 @@
 {
-  "name": "showcase-example-next",
+  "name": "stylebook-example-next",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The showcase on a route of a Next.js app: the least a site needs to mount it.",
+  "description": "The stylebook on a route of a Next.js app: the least a site needs to mount it.",
   "scripts": {
     "dev": "next dev -p 6200",
     "build": "next build"
   },
   "dependencies": {
-    "@aoxborrow/showcase": "workspace:*",
+    "@aoxborrow/stylebook": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "next": "^16.5.2",
     "react": "^19.3.1",
