@@ -1,5 +1,12 @@
 # Stylebook
 
+[![npm version](https://img.shields.io/npm/v/@aoxborrow/stylebook.svg)](https://www.npmjs.com/package/@aoxborrow/stylebook)
+[![CI](https://github.com/aoxborrow/stylebook/actions/workflows/ci.yml/badge.svg)](https://github.com/aoxborrow/stylebook/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue.svg)](https://www.typescriptlang.org)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/aoxborrow)
+
 See a whole design system at once: every component's stories on one page per category, the
 patterns they make together, the type, the icons, the colors and the rest of the theme. It is
 for judging a theme on many components while a site is being made, and for keeping new
@@ -9,6 +16,9 @@ components consistent with the old ones.
 
 It reads the stories files Storybook reads, without Storybook. It is not a Storybook
 replacement: there are no controls, no addons and no docs pages.
+
+This library is extracted from [dns.tools](https://dns.tools). Check out our
+[domain monitoring and security APIs](https://dns.tools/docs) if you need them.
 
 [docs/research.md](docs/research.md) has the similar tools, and the names looked at before
 this one.

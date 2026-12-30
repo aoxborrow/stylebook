@@ -22,6 +22,7 @@
   },
   "homepage": "https://github.com/aoxborrow/stylebook#readme",
   "bugs": "https://github.com/aoxborrow/stylebook/issues",
+  "funding": "https://github.com/sponsors/aoxborrow",
   "publishConfig": {
     "access": "public"
   },
