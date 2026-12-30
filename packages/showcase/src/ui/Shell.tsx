@@ -86,9 +86,10 @@ const ICON_BUTTON = cx(
   'sc:dark:text-neutral-400 sc:dark:hover:bg-neutral-800 sc:dark:hover:text-white'
 );
 
-// the showcase's frame: a button floating at the top left that opens a panel docked on the
-// left, with the content beside it narrowed by the panel's width (below md the panel covers
-// the content, which is too narrow to share). The panel lists what it is given: each view, and
+// the showcase's frame: a rail down the left edge of the window that opens a panel docked on
+// the left, with the content beside it narrowed by the panel's width (below md the panel covers
+// the content, which is too narrow to share). The rail is one tall button, and Ctrl+B or
+// Command+B does the same from the keyboard. The panel lists what it is given: each view, and
 // under it the places on that view to jump to, the one being read marked as the page scrolls.
 // Open or closed is remembered (panel.ts). Everything here is white, black and neutral grays
 // in a system font, with none of the site's tokens, so the frame looks the same on any site
@@ -108,6 +109,12 @@ export function Shell({
   children: ReactNode;
 }) {
   const { path, base, navigate } = useRouter();
+  // the keys that open and close the panel, as the reader's keyboard names them
+  const [shortcut, setShortcut] = useState('Ctrl+B');
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('⌘B');
+  }, []);
+  const togglePanel = () => setOpen(document.documentElement.dataset.showcaseNav !== 'open');
   const setOpen = (next: boolean) => {
     localStorage.setItem(PANEL_STORAGE_KEY, String(next));
     setPanelOpen(next);
@@ -191,10 +198,23 @@ export function Shell({
     else return;
     event.preventDefault();
   };
-  // a slash, typed anywhere but in a field, opens the panel and goes to the box
+  // a slash, typed anywhere but in a field, opens the panel and goes to the box. Ctrl+B, or
+  // Command+B on a Mac, opens and closes the panel from anywhere
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
+      // a key pressed with nothing in focus is the window's, which is no element
+      const target = event.target instanceof Element ? event.target : null;
+      const toggles =
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'b';
+      // where text is being styled, the keys make it bold
+      if (toggles && !target?.closest('[contenteditable=true]')) {
+        event.preventDefault();
+        setOpen(document.documentElement.dataset.showcaseNav !== 'open');
+        return;
+      }
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
       if (target?.closest('input, textarea, select, [contenteditable=true]')) return;
       event.preventDefault();
@@ -247,18 +267,54 @@ export function Shell({
 
   return (
     <div className={cx('sc:min-h-screen')}>
+      {/* the rail: the whole left edge of the window is the button that opens the panel */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={togglePanel}
         aria-label={`Open the ${title} panel`}
+        aria-keyshortcuts="Control+B Meta+B"
+        title={`Open the panel (${shortcut})`}
         className={cx(
-          'sc:fixed sc:top-4 sc:left-4 sc:z-50 sc:flex sc:cursor-pointer sc:items-center sc:gap-2 sc:rounded-full sc:border-0 sc:bg-black sc:py-2 sc:pr-4 sc:pl-3 sc:text-[13px] sc:leading-5 sc:font-semibold sc:text-white',
-          'sc:shadow-lg sc:hover:bg-neutral-800 sc:in-data-[showcase-nav=open]:hidden sc:dark:bg-white sc:dark:text-black sc:dark:hover:bg-neutral-200',
+          'sc:fixed sc:inset-y-0 sc:left-0 sc:z-50 sc:flex sc:w-8 sc:cursor-pointer sc:flex-col sc:items-center sc:gap-3 sc:border-0 sc:border-r sc:border-solid sc:border-neutral-200 sc:bg-white sc:p-0 sc:pt-3 sc:pb-3',
+          'sc:text-neutral-500 sc:hover:bg-neutral-100 sc:hover:text-black sc:in-data-[showcase-nav=open]:hidden',
+          'sc:dark:border-neutral-800 sc:dark:bg-neutral-950 sc:dark:text-neutral-400 sc:dark:hover:bg-neutral-900 sc:dark:hover:text-white',
           CHROME_FONT
         )}
       >
-        <PanelLeftIcon className={cx('sc:size-4')} />
-        {title}
+        <PanelLeftIcon className={cx('sc:size-4 sc:shrink-0')} />
+        <span
+          className={cx(
+            'sc:text-[11px] sc:leading-none sc:font-semibold sc:tracking-wider sc:uppercase sc:[writing-mode:vertical-rl]'
+          )}
+        >
+          {title}
+        </span>
+        <kbd
+          className={cx(
+            'sc:mt-auto sc:text-[10px] sc:leading-none sc:font-normal sc:[writing-mode:vertical-rl]',
+            CHROME_FONT
+          )}
+        >
+          {shortcut}
+        </kbd>
+      </button>
+      {/* and with the panel open, its whole right edge is the button that closes it */}
+      <button
+        type="button"
+        onClick={togglePanel}
+        aria-label={`Close the ${title} panel`}
+        aria-keyshortcuts="Control+B Meta+B"
+        title={`Close the panel (${shortcut})`}
+        className={cx(
+          'sc:group sc:fixed sc:inset-y-0 sc:left-60 sc:z-50 sc:hidden sc:w-4 sc:-translate-x-1/2 sc:cursor-pointer sc:border-0 sc:bg-transparent sc:p-0',
+          'sc:in-data-[showcase-nav=open]:block'
+        )}
+      >
+        <span
+          className={cx(
+            'sc:mx-auto sc:block sc:h-full sc:w-0.5 sc:bg-transparent sc:group-hover:bg-neutral-400 sc:dark:group-hover:bg-neutral-500'
+          )}
+        />
       </button>
       {/* under md the panel lies over the page, so a tap on the page beside it closes it */}
       <div
@@ -297,6 +353,7 @@ export function Shell({
             type="button"
             onClick={() => setOpen(false)}
             aria-label={`Close the ${title} panel`}
+            title={`Close the panel (${shortcut})`}
             className={ICON_BUTTON}
           >
             <PanelLeftCloseIcon className={cx('sc:size-4')} />
@@ -375,7 +432,8 @@ export function Shell({
       </nav>
       <div
         className={cx(
-          'sc:px-4 sc:pt-18 sc:pb-24 sc:in-data-[showcase-nav=open]:pt-16 sc:sm:px-8 sc:md:in-data-[showcase-nav=open]:pt-8',
+          // clear of the rail, or of the panel where it sits beside the page
+          'sc:pt-8 sc:pr-4 sc:pb-24 sc:pl-12 sc:sm:pr-8 sc:sm:pl-16',
           'sc:md:in-data-[showcase-nav=open]:pl-68'
         )}
       >

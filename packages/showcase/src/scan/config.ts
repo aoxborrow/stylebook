@@ -65,7 +65,7 @@ export interface ShowcaseConfig {
   // the standalone server: a module that exports Wrapper, a component around everything shown,
   // for the providers the components need
   setup?: string;
-  // the standalone server: the theme a first visit opens in
+  // the standalone server: the theme a first visit opens in. Default: dark
   theme?: 'light' | 'dark';
 }
 
@@ -232,7 +232,7 @@ export function resolveConfig(folder: string, config: ShowcaseConfig = {}): Reso
     typography: config.typography ?? {},
     css: config.css ?? (theme ? [theme] : []),
     setup: config.setup,
-    theme: config.theme ?? 'light',
+    theme: config.theme ?? 'dark',
   };
 }
 

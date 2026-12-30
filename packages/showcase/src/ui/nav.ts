@@ -94,6 +94,7 @@ export function buildNav(manifest: Manifest): NavSection[] {
     {
       label: 'Icons',
       href: ICONS,
+      closed: true,
       items: manifest.icons.map(group => ({
         label: group.label,
         href: `${ICONS}#${group.id}`,
@@ -103,6 +104,7 @@ export function buildNav(manifest: Manifest): NavSection[] {
     manifest.colors.length > 0 && {
       label: 'Colors',
       href: COLORS,
+      closed: true,
       items: manifest.colors.map(page => ({
         label: page.label,
         href: colorPageHref(page),
@@ -113,6 +115,7 @@ export function buildNav(manifest: Manifest): NavSection[] {
     {
       label: 'Theme',
       href: THEME,
+      closed: true,
       items: manifest.scales.map(scale => ({
         label: scale.label,
         href: scaleHref(scale),

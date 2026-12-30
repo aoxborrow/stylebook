@@ -47,6 +47,38 @@ const arrow = (name: RegExp) => screen.getByRole('button', { name });
 
 beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => {};
+  localStorage.clear();
+  delete document.documentElement.dataset.showcaseNav;
+});
+
+const panelIsOpen = () => document.documentElement.dataset.showcaseNav === 'open';
+
+describe('the rail', () => {
+  test("opens the panel, and the panel's edge closes it", () => {
+    render(<Panel />);
+    expect(panelIsOpen()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the Showcase panel' }));
+    expect(panelIsOpen()).toBe(true);
+    // the edge of the panel, and the button in its head
+    const closers = screen.getAllByRole('button', { name: 'Close the Showcase panel' });
+    expect(closers).toHaveLength(2);
+    fireEvent.click(closers[0]);
+    expect(panelIsOpen()).toBe(false);
+    // and it is remembered
+    expect(localStorage.getItem('showcase-nav-open')).toBe('false');
+  });
+
+  test('Ctrl+B and Command+B open and close it from the keyboard', () => {
+    render(<Panel />);
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    expect(panelIsOpen()).toBe(true);
+    fireEvent.keyDown(window, { key: 'B', metaKey: true });
+    expect(panelIsOpen()).toBe(false);
+    // a plain b is a letter, and with Shift or Alt it is another shortcut
+    fireEvent.keyDown(window, { key: 'b' });
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true, shiftKey: true });
+    expect(panelIsOpen()).toBe(false);
+  });
 });
 
 describe('the panel', () => {
