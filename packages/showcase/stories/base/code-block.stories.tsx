@@ -144,7 +144,7 @@ function Streamed(props: React.ComponentProps<typeof CodeBlock>) {
 }
 
 const meta = {
-  title: 'Content/Code block',
+  title: 'Data display/Code block',
   component: CodeBlock,
   args: { variant: 'default', size: 'default', className: 'w-112' },
   argTypes: {

@@ -3,7 +3,7 @@ import { CommandIcon } from 'lucide-react';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 
 const meta = {
-  title: 'Labels/Kbd',
+  title: 'Data display/Kbd',
   component: Kbd,
   args: { children: 'K' },
 } satisfies Meta<typeof Kbd>;

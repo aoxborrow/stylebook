@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@aoxborrow/showcase/csf';
 import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress';
 
 const meta = {
-  title: 'Data display/Progress',
+  title: 'Feedback/Progress',
   component: Progress,
   args: { 'value': 62, 'aria-label': 'Files uploaded', 'className': 'w-80' },
   argTypes: {

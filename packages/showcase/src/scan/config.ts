@@ -96,12 +96,9 @@ export interface ResolvedConfig {
 
 export const DEFAULT_CATEGORIES = [
   'Layout',
-  'Content',
   'Data display',
-  'Labels',
   'Navigation',
   'Feedback',
-  'Disclosure',
   'Actions and forms',
   'Conversation',
   'Overlays',

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/breadcrumb';
 
 const meta = {
-  title: 'Layout/Breadcrumb',
+  title: 'Navigation/Breadcrumb',
   component: Breadcrumb,
   render: args => (
     <Breadcrumb {...args}>

@@ -25,7 +25,7 @@ const FAQS = [
 ];
 
 const meta = {
-  title: 'Disclosure/Accordion',
+  title: 'Layout/Accordion',
   component: Accordion,
   parameters: { layout: 'padded' },
   args: { multiple: false, disabled: false, hiddenUntilFound: false },

@@ -41,7 +41,8 @@ Everything shown has its path in the code under it, with a copy button.
 ## Getting around
 
 - **The rail** down the left edge of the window opens the panel. With the panel open, its right
-  edge closes it. The `P` key does both from the keyboard. Open or closed is remembered.
+  edge closes it. `Ctrl+B` (`⌘B` on a Mac) does both from the keyboard, as it folds an editor's
+  side bar. Open or closed is remembered.
 - **The panel** lists the six views. Components and Patterns start open, and Typography, Icons,
   Colors and Theme start closed. A name opens its page and its list, and the arrow beside it
   only opens or closes the list. The place being read is marked as the page scrolls.
@@ -167,7 +168,9 @@ export const Outline: Story = { args: { variant: 'outline' } };
 ```
 
 - **The title names the category**: the part before the slash. The config's `categories` sets
-  the order they are listed in, and a category not named there comes after, by name.
+  the order they are listed in, and a category not named there comes after, by name. The stock
+  stories use seven: Layout, Data display, Navigation, Feedback, Actions and forms, Conversation
+  and Overlays.
 - **Types** come from the package, as above, or from Storybook. Nothing here needs Storybook
   installed.
 - **`args`, `render`, `decorators`, `parameters` and `name`** work as in Storybook. A `layout`
@@ -239,7 +242,7 @@ line of the `cva` to copy.
   a line comment or a block:
 
   ```tsx
-  // @showcase Labels/Status badge
+  // @showcase Data display/Status badge
   // @sample Fixed
   ```
 
@@ -377,7 +380,7 @@ const config: ShowcaseConfig = {
   stories: ['components'], // folders searched for stories files
   patterns: ['patterns'], // folders searched for patterns
   stock: 'components/ui', // the stock components' folder
-  categories: ['Layout', 'Content'], // the order the categories are listed in
+  categories: ['Layout', 'Data display'], // the order the categories are listed in
   alias: '@/', // how an import names a file from the project's root
   variants: true, // draw each component's cva variants
   stockStories: true, // use the package's stories where a stock component has none

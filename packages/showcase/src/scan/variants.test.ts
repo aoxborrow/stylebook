@@ -182,7 +182,7 @@ describe('scanComponents', () => {
     write('components/ui/button.stories.tsx', story('Actions and forms/Button'));
     write(
       'components/StatusBadge.tsx',
-      `// @showcase Labels\n// @sample Fixed\n${BUTTON.replaceAll('Button', 'StatusBadge').replaceAll('button', 'statusBadge')}`
+      `// @showcase Data display\n// @sample Fixed\n${BUTTON.replaceAll('Button', 'StatusBadge').replaceAll('button', 'statusBadge')}`
     );
     write(
       'components/Divider.tsx',
@@ -202,7 +202,7 @@ describe('scanComponents', () => {
       ])
     ).toEqual([
       ['Layout/Rule', undefined, [['Divider', 0, undefined]]],
-      ['Labels/StatusBadge', undefined, [['StatusBadge', 2, 'Fixed']]],
+      ['Data display/StatusBadge', undefined, [['StatusBadge', 2, 'Fixed']]],
       ['Actions and forms/Button', 'components/ui/button.stories.tsx', [['Button', 2, undefined]]],
     ]);
 

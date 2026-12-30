@@ -102,7 +102,7 @@ export function readTagged(file: string, source: string): ManifestComponent | un
     sets[0]?.component ??
     declaredComponents(source).find(component => exported.has(component.name))?.name;
   if (main === undefined) return undefined;
-  // the tag is a whole title ('Labels/Status badge'), or a category alone
+  // the tag is a whole title ('Data display/Status badge'), or a category alone
   const title = tagged.includes('/') ? tagged : `${tagged}/${main}`;
   const parts = title.split('/');
   return {

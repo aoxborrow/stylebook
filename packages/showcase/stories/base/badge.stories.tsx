@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const;
 
 const meta = {
-  title: 'Labels/Badge',
+  title: 'Data display/Badge',
   component: Badge,
   args: { children: 'Badge', variant: 'default' },
   argTypes: {

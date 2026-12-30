@@ -183,9 +183,10 @@ export function exportedNames(source: string): Set<string> {
 // the tags a component's file carries in a comment, which list it in the showcase with no
 // stories file:
 //
-//   // @showcase Labels/Status badge     its title, as a stories file would give it. With no
-//                                        slash it is the category, and the component names it
-//   // @sample Fixed                     the text put inside it
+//   // @showcase Data display/Status badge   its title, as a stories file would give it. With
+//                                            no slash it is the category, and the component
+//                                            names it
+//   // @sample Fixed                         the text put inside it
 export function readTags(source: string): { title?: string; sample?: string } {
   const tag = (name: string) =>
     new RegExp(`^\\s*(?://|/?\\*+)\\s*@${name}[ \\t]+([^\\n]+?)\\s*(?:\\*/)?$`, 'm').exec(

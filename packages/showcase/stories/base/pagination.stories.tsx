@@ -15,7 +15,7 @@ const LINK_SIZES = ['icon-xs', 'icon-sm', 'icon', 'icon-lg'] as const;
 const href = (page: number) => `?page=${page}`;
 
 const meta = {
-  title: 'Data display/Pagination',
+  title: 'Navigation/Pagination',
   component: Pagination,
   render: args => (
     <Pagination {...args}>

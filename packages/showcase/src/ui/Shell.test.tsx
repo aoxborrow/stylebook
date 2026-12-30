@@ -68,16 +68,32 @@ describe('the rail', () => {
     expect(localStorage.getItem('showcase-nav-open')).toBe('false');
   });
 
-  test('P opens and closes it from the keyboard', () => {
+  test('Ctrl+B or Command+B opens and closes it from the keyboard', () => {
     render(<Panel />);
-    fireEvent.keyDown(window, { key: 'p' });
+    fireEvent.keyDown(document.body, { key: 'b', ctrlKey: true });
     expect(panelIsOpen()).toBe(true);
-    fireEvent.keyDown(window, { key: 'P' });
+    fireEvent.keyDown(document.body, { key: 'b', metaKey: true });
     expect(panelIsOpen()).toBe(false);
-    // with Ctrl or Command it is the browser's own shortcut
-    fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
-    fireEvent.keyDown(window, { key: 'p', metaKey: true });
-    expect(panelIsOpen()).toBe(false);
+    // from a field too, as an editor's side bar does
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Find a component/ }), {
+      key: 'b',
+      metaKey: true,
+    });
+    expect(panelIsOpen()).toBe(true);
+    // a B alone is a letter, and with Shift it is the browser's
+    fireEvent.keyDown(document.body, { key: 'b' });
+    fireEvent.keyDown(document.body, { key: 'B', metaKey: true, shiftKey: true });
+    expect(panelIsOpen()).toBe(true);
+  });
+
+  test('a component that listens for the same keys does not hear them', () => {
+    render(<Panel />);
+    const heard = vi.fn();
+    window.addEventListener('keydown', heard);
+    fireEvent.keyDown(document.body, { key: 'b', metaKey: true });
+    fireEvent.keyDown(document.body, { key: 'a', metaKey: true });
+    window.removeEventListener('keydown', heard);
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   test('a letter typed in a field, or in a menu, is left alone', () => {
