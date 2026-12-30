@@ -571,8 +571,8 @@ To release a version: set it in `packages/stylebook/package.json`, commit, and p
 the same number. `.github/workflows/publish.yml` checks and publishes it.
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag -a v0.3.0 -m 0.3.0
+git push origin v0.3.0
 ```
 
 The frame's icons are copied from Lucide by `yarn workspace @aoxborrow/stylebook icons`. Its
