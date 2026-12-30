@@ -64,7 +64,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tailwindcss -i src/ui/styles.css -o dist/styles.css --minify",
     "icons": "tsx scripts/icons.ts",
-    "prepack": "sed 's#](docs/#](https://github.com/aoxborrow/stylebook/blob/main/docs/#g' ../../README.md > README.md && yarn build",
+    "prepack": "sed -E -e 's#\\]\\(docs/([^)]*\\.(png|jpg))\\)#](https://raw.githubusercontent.com/aoxborrow/stylebook/main/docs/\\1)#g' -e 's#\\]\\(docs/#](https://github.com/aoxborrow/stylebook/blob/main/docs/#g' ../../README.md > README.md && yarn build",
     "postpack": "rm -f README.md"
   },
   "peerDependencies": {

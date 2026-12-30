@@ -5,6 +5,8 @@ patterns they make together, the type, the icons, the colors and the rest of the
 for judging a theme on many components while a site is being made, and for keeping new
 components consistent with the old ones.
 
+![The typography page in the dark theme, with the panel open beside it](docs/screenshot.jpg)
+
 It reads the stories files Storybook reads, without Storybook. It is not a Storybook
 replacement: there are no controls, no addons and no docs pages.
 
