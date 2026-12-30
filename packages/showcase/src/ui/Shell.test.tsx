@@ -68,16 +68,46 @@ describe('the rail', () => {
     expect(localStorage.getItem('showcase-nav-open')).toBe('false');
   });
 
-  test('Ctrl+B and Command+B open and close it from the keyboard', () => {
+  test('P opens and closes it from the keyboard', () => {
     render(<Panel />);
-    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'p' });
     expect(panelIsOpen()).toBe(true);
-    fireEvent.keyDown(window, { key: 'B', metaKey: true });
+    fireEvent.keyDown(window, { key: 'P' });
     expect(panelIsOpen()).toBe(false);
-    // a plain b is a letter, and with Shift or Alt it is another shortcut
-    fireEvent.keyDown(window, { key: 'b' });
-    fireEvent.keyDown(window, { key: 'b', ctrlKey: true, shiftKey: true });
+    // with Ctrl or Command it is the browser's own shortcut
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'p', metaKey: true });
     expect(panelIsOpen()).toBe(false);
+  });
+
+  test('a letter typed in a field, or in a menu, is left alone', () => {
+    render(
+      <>
+        <Panel />
+        <input aria-label="A field" />
+        <div role="menu">
+          <button role="menuitem">Paste</button>
+        </div>
+      </>
+    );
+    fireEvent.keyDown(screen.getByLabelText('A field'), { key: 'p' });
+    fireEvent.keyDown(screen.getByRole('menuitem'), { key: 'p' });
+    expect(panelIsOpen()).toBe(false);
+  });
+
+  test('a slash, and Ctrl+K or Command+K, open the panel at its search box', () => {
+    render(<Panel />);
+    const box = screen.getByRole('textbox', { name: /Find a component/ });
+    fireEvent.keyDown(window, { key: '/' });
+    expect(panelIsOpen()).toBe(true);
+    expect(box).toHaveFocus();
+    // from the box, the palette's keys close it again
+    fireEvent.keyDown(box, { key: 'k', metaKey: true });
+    expect(panelIsOpen()).toBe(false);
+    expect(box).not.toHaveFocus();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(panelIsOpen()).toBe(true);
+    expect(box).toHaveFocus();
   });
 });
 

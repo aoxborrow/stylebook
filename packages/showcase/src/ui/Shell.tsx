@@ -81,6 +81,14 @@ function withPageOpen(
   return next;
 }
 
+// the key that opens and closes the panel
+const SHORTCUT = 'P';
+
+// where a plain key belongs to what has the focus: a field takes it as text, and a menu or a
+// list jumps to the item a letter starts
+const TAKES_KEYS =
+  'input, textarea, select, [contenteditable=true], [role=menu], [role=menubar], [role=listbox], [role=tree], [role=grid], [role=combobox]';
+
 const ICON_BUTTON = cx(
   'sc:flex sc:size-7 sc:cursor-pointer sc:items-center sc:justify-center sc:rounded-md sc:border-0 sc:bg-transparent sc:p-0 sc:text-neutral-500 sc:hover:bg-neutral-100 sc:hover:text-black',
   'sc:dark:text-neutral-400 sc:dark:hover:bg-neutral-800 sc:dark:hover:text-white'
@@ -88,8 +96,8 @@ const ICON_BUTTON = cx(
 
 // the showcase's frame: a rail down the left edge of the window that opens a panel docked on
 // the left, with the content beside it narrowed by the panel's width (below md the panel covers
-// the content, which is too narrow to share). The rail is one tall button, and Ctrl+B or
-// Command+B does the same from the keyboard. The panel lists what it is given: each view, and
+// the content, which is too narrow to share). The rail is one tall button, and the P
+// key does the same from the keyboard. The panel lists what it is given: each view, and
 // under it the places on that view to jump to, the one being read marked as the page scrolls.
 // Open or closed is remembered (panel.ts). Everything here is white, black and neutral grays
 // in a system font, with none of the site's tokens, so the frame looks the same on any site
@@ -109,11 +117,6 @@ export function Shell({
   children: ReactNode;
 }) {
   const { path, base, navigate } = useRouter();
-  // the keys that open and close the panel, as the reader's keyboard names them
-  const [shortcut, setShortcut] = useState('Ctrl+B');
-  useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('⌘B');
-  }, []);
   const togglePanel = () => setOpen(document.documentElement.dataset.showcaseNav !== 'open');
   const setOpen = (next: boolean) => {
     localStorage.setItem(PANEL_STORAGE_KEY, String(next));
@@ -198,29 +201,35 @@ export function Shell({
     else return;
     event.preventDefault();
   };
-  // a slash, typed anywhere but in a field, opens the panel and goes to the box. Ctrl+B, or
-  // Command+B on a Mac, opens and closes the panel from anywhere
+  // the keys, from anywhere on the page:
+  //   P                   opens and closes the panel
+  //   /                   opens the panel and goes to its search box
+  //   Ctrl+K, Command+K   the same, as a command palette is opened, and closes it again from
+  //                       the box
+  // A plain key is left alone where it is being typed, or where it steers a component
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       // a key pressed with nothing in focus is the window's, which is no element
       const target = event.target instanceof Element ? event.target : null;
-      const toggles =
+      const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+      const taken = target?.closest(TAKES_KEYS) != null;
+      const palette =
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
         !event.shiftKey &&
-        event.key.toLowerCase() === 'b';
-      // where text is being styled, the keys make it bold
-      if (toggles && !target?.closest('[contenteditable=true]')) {
+        event.key.toLowerCase() === 'k';
+      if (palette && document.activeElement === box.current) {
+        event.preventDefault();
+        box.current?.blur();
+        setOpen(false);
+      } else if (palette || (plain && event.key === '/' && !taken)) {
+        event.preventDefault();
+        setOpen(true);
+        box.current?.focus();
+      } else if (plain && event.key.toLowerCase() === SHORTCUT.toLowerCase() && !taken) {
         event.preventDefault();
         setOpen(document.documentElement.dataset.showcaseNav !== 'open');
-        return;
       }
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (target?.closest('input, textarea, select, [contenteditable=true]')) return;
-      event.preventDefault();
-      localStorage.setItem(PANEL_STORAGE_KEY, 'true');
-      setPanelOpen(true);
-      box.current?.focus();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -272,8 +281,8 @@ export function Shell({
         type="button"
         onClick={togglePanel}
         aria-label={`Open the ${title} panel`}
-        aria-keyshortcuts="Control+B Meta+B"
-        title={`Open the panel (${shortcut})`}
+        aria-keyshortcuts={SHORTCUT}
+        title={`Open the panel (${SHORTCUT})`}
         className={cx(
           'sc:fixed sc:inset-y-0 sc:left-0 sc:z-50 sc:flex sc:w-8 sc:cursor-pointer sc:flex-col sc:items-center sc:gap-3 sc:border-0 sc:border-r sc:border-solid sc:border-neutral-200 sc:bg-white sc:p-0 sc:pt-3 sc:pb-3',
           'sc:text-neutral-500 sc:hover:bg-neutral-100 sc:hover:text-black sc:in-data-[showcase-nav=open]:hidden',
@@ -295,7 +304,7 @@ export function Shell({
             CHROME_FONT
           )}
         >
-          {shortcut}
+          {SHORTCUT}
         </kbd>
       </button>
       {/* and with the panel open, its whole right edge is the button that closes it */}
@@ -303,16 +312,17 @@ export function Shell({
         type="button"
         onClick={togglePanel}
         aria-label={`Close the ${title} panel`}
-        aria-keyshortcuts="Control+B Meta+B"
-        title={`Close the panel (${shortcut})`}
+        aria-keyshortcuts={SHORTCUT}
+        title={`Close the panel (${SHORTCUT})`}
         className={cx(
-          'sc:group sc:fixed sc:inset-y-0 sc:left-60 sc:z-50 sc:hidden sc:w-4 sc:-translate-x-1/2 sc:cursor-pointer sc:border-0 sc:bg-transparent sc:p-0',
+          // just outside the panel, so it never lies over the scrollbar of the panel's list
+          'sc:group sc:fixed sc:inset-y-0 sc:left-60 sc:z-50 sc:hidden sc:w-3 sc:cursor-pointer sc:border-0 sc:bg-transparent sc:p-0',
           'sc:in-data-[showcase-nav=open]:block'
         )}
       >
         <span
           className={cx(
-            'sc:mx-auto sc:block sc:h-full sc:w-0.5 sc:bg-transparent sc:group-hover:bg-neutral-400 sc:dark:group-hover:bg-neutral-500'
+            'sc:block sc:h-full sc:w-0.5 sc:bg-transparent sc:group-hover:bg-neutral-400 sc:dark:group-hover:bg-neutral-500'
           )}
         />
       </button>
@@ -353,7 +363,7 @@ export function Shell({
             type="button"
             onClick={() => setOpen(false)}
             aria-label={`Close the ${title} panel`}
-            title={`Close the panel (${shortcut})`}
+            title={`Close the panel (${SHORTCUT})`}
             className={ICON_BUTTON}
           >
             <PanelLeftCloseIcon className={cx('sc:size-4')} />

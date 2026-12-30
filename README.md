@@ -41,14 +41,16 @@ Everything shown has its path in the code under it, with a copy button.
 ## Getting around
 
 - **The rail** down the left edge of the window opens the panel. With the panel open, its right
-  edge closes it. `Ctrl+B`, or `⌘B` on a Mac, does both from the keyboard. Open or closed is
-  remembered.
+  edge closes it. The `P` key does both from the keyboard. Open or closed is remembered.
 - **The panel** lists the six views. Components and Patterns start open, and Typography, Icons,
   Colors and Theme start closed. A name opens its page and its list, and the arrow beside it
   only opens or closes the list. The place being read is marked as the page scrolls.
 - **The search** at the top of the panel looks through every component, story, pattern, icon,
-  color and theme step. Press `/` to go to it, the arrow keys to move, `Enter` to open and
-  `Escape` to clear.
+  color and theme step. Press `/`, or `Ctrl+K` (`⌘K` on a Mac) as for a command palette, to
+  open the panel at it. Then the arrow keys move, `Enter` opens and `Escape` clears. `Ctrl+K`
+  again closes the panel.
+- **A plain key is left alone** where it is being typed (a field) or steers a component (a menu
+  or a list that jumps to the item a letter starts).
 - **The switch** in the panel's head changes light and dark. The standalone server opens dark
   on a first visit, and the choice is remembered.
 
