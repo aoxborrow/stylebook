@@ -87,7 +87,9 @@ const isApple = () => /mac|iphone|ipad/i.test(navigator.platform);
 const never = () => () => {};
 const useShortcut = () => {
   const apple = useSyncExternalStore(never, isApple, () => false);
-  return apple ? { label: '⌘B', aria: 'Meta+B' } : { label: 'Ctrl+B', aria: 'Control+B' };
+  return apple
+    ? { label: '⌘B', aria: 'Meta+B', alt: 'Option' }
+    : { label: 'Ctrl+B', aria: 'Control+B', alt: 'Alt' };
 };
 
 // where a plain key belongs to what has the focus: a field takes it as text, and a menu or a
@@ -102,8 +104,8 @@ const ICON_BUTTON = cx(
 
 // the showcase's frame: a rail down the left edge of the window that opens a panel docked on
 // the left, with the content beside it narrowed by the panel's width (below md the panel covers
-// the content, which is too narrow to share). The rail is one tall button, and the P
-// key does the same from the keyboard. The panel lists what it is given: each view, and
+// the content, which is too narrow to share). The rail is one tall button, and Ctrl+B or
+// Command+B does the same from the keyboard. The panel lists what it is given: each view, and
 // under it the places on that view to jump to, the one being read marked as the page scrolls.
 // Open or closed is remembered (panel.ts). Everything here is white, black and neutral grays
 // in a system font, with none of the site's tokens, so the frame looks the same on any site
@@ -172,15 +174,35 @@ export function Shell({
   const setOpenFor = (key: string, open: boolean) => {
     setOpened(current => (current.get(key) === open ? current : new Map(current).set(key, open)));
   };
+  const setOpenForAll = (keys: string[], open: boolean) => {
+    setOpened(current => {
+      const next = new Map(current);
+      for (const key of keys) next.set(key, open);
+      return next;
+    });
+  };
   const sectionOpen = (section: NavSection) => opened.get(sectionKey(section)) ?? !section.closed;
   const expandable = (item: NavItem) => item.items !== undefined;
   const listed = (item: NavItem) => (opened.get(item.href) ? item.items : undefined);
-  const arrow = (key: string, open: boolean, label: string) => (
+  const lists = (section: NavSection) => section.items.filter(expandable).map(item => item.href);
+  // an arrow opens or closes its own list. With Option (Alt) held it does all of them, as a
+  // file list's arrow does: a section's arrow every list in the section with it, and an item's
+  // arrow every list beside it. A section that closes always takes its lists with it, so it
+  // opens again as short as it started
+  const foldSection = (section: NavSection, all: boolean) => {
+    const open = !sectionOpen(section);
+    setOpenForAll([sectionKey(section), ...(all || !open ? lists(section) : [])], open);
+  };
+  const foldItem = (section: NavSection, item: NavItem, all: boolean) => {
+    setOpenForAll(all ? lists(section) : [item.href], listed(item) === undefined);
+  };
+  const arrow = (open: boolean, label: string, fold: (all: boolean) => void) => (
     <button
       type="button"
-      onClick={() => setOpenFor(key, !open)}
+      onClick={event => fold(event.altKey)}
       aria-expanded={open}
       aria-label={open ? `Close the list of ${label}` : `List what is in ${label}`}
+      title={`${shortcut.alt}-click for all of them`}
       className={cx(
         // the whole square takes the click, and only the arrow answers the pointer: a
         // background here would make a second button of it beside the name
@@ -397,7 +419,7 @@ export function Shell({
             sections.map(section => (
               <div key={section.href}>
                 <div className={cx('sc:flex sc:items-center')}>
-                  {arrow(sectionKey(section), sectionOpen(section), section.label)}
+                  {arrow(sectionOpen(section), section.label, all => foldSection(section, all))}
                   <Link
                     to={section.href}
                     onClick={() => setOpenFor(sectionKey(section), true)}
@@ -426,7 +448,9 @@ export function Shell({
                       <li key={item.href}>
                         {expandable(item) ? (
                           <div className={cx('sc:flex sc:items-center')}>
-                            {arrow(item.href, listed(item) !== undefined, item.label)}
+                            {arrow(listed(item) !== undefined, item.label, all =>
+                              foldItem(section, item, all)
+                            )}
                             <div className={cx('sc:min-w-0 sc:flex-1')}>{row(item)}</div>
                           </div>
                         ) : (

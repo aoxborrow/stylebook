@@ -25,8 +25,9 @@ export interface ShowcaseConfig {
   // the stock components' folder: each needs a stories file, and none counts as an orphan.
   // Default: components.json's ui alias, or components/ui
   stock?: string;
-  // the categories in the order they are listed. A stories file's title names its category
-  // ('Actions and forms/Button'), and one not listed here comes after, in alphabetical order
+  // the categories that come first, in this order. A stories file's title names its category
+  // ('Actions and forms/Button'), and one not listed here comes after, in alphabetical order.
+  // Default: none, so all of them are in alphabetical order
   categories?: string[];
   // how an import names a file from the project's root: '@/' in '@/components/ui/button'
   alias?: string;
@@ -93,16 +94,6 @@ export interface ResolvedConfig {
   setup?: string;
   theme: 'light' | 'dark';
 }
-
-export const DEFAULT_CATEGORIES = [
-  'Layout',
-  'Data display',
-  'Navigation',
-  'Feedback',
-  'Actions and forms',
-  'Conversation',
-  'Overlays',
-];
 
 const LUCIDE: IconFamily = {
   id: 'lucide',
@@ -216,7 +207,7 @@ export function resolveConfig(folder: string, config: ShowcaseConfig = {}): Reso
     stories: config.stories ?? [within('components')],
     patterns: config.patterns ?? ['patterns'],
     stock: config.stock ?? within(ui ?? 'components/ui'),
-    categories: config.categories ?? DEFAULT_CATEGORIES,
+    categories: config.categories ?? [],
     alias,
     aliasDir,
     variants: config.variants ?? true,

@@ -201,9 +201,9 @@ describe('scanComponents', () => {
         component.variants.map(set => [set.component, set.dimensions.length, set.sample]),
       ])
     ).toEqual([
-      ['Layout/Rule', undefined, [['Divider', 0, undefined]]],
-      ['Data display/StatusBadge', undefined, [['StatusBadge', 2, 'Fixed']]],
       ['Actions and forms/Button', 'components/ui/button.stories.tsx', [['Button', 2, undefined]]],
+      ['Data display/StatusBadge', undefined, [['StatusBadge', 2, 'Fixed']]],
+      ['Layout/Rule', undefined, [['Divider', 0, undefined]]],
     ]);
 
     // the config turns the generated variants off, and the tagged components stay listed

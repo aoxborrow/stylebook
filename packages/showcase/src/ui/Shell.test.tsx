@@ -172,6 +172,39 @@ describe('the panel', () => {
     expect(page()).toBe('/typography');
   });
 
+  test('a section that closes takes its lists with it', () => {
+    render(<Panel />);
+    fireEvent.click(arrow(/List what is in Layout/));
+    fireEvent.click(arrow(/Close the list of Components/));
+    expect(link('Layout')).not.toBeInTheDocument();
+    fireEvent.click(arrow(/List what is in Components/));
+    expect(link('Layout')).toBeInTheDocument();
+    expect(link('Card')).not.toBeInTheDocument();
+  });
+
+  test('with Option held, an arrow opens and closes every list beside it', () => {
+    render(<Panel />);
+    fireEvent.click(arrow(/List what is in Layout/), { altKey: true });
+    expect(link('Card')).toBeInTheDocument();
+    expect(link('Badge')).toBeInTheDocument();
+    // not the other sections
+    expect(link('Type scale')).not.toBeInTheDocument();
+    fireEvent.click(arrow(/Close the list of Labels/), { altKey: true });
+    expect(link('Card')).not.toBeInTheDocument();
+    expect(link('Badge')).not.toBeInTheDocument();
+  });
+
+  test("with Option held, a section's arrow opens and closes every list in it", () => {
+    render(<Panel />);
+    fireEvent.click(arrow(/Close the list of Components/));
+    fireEvent.click(arrow(/List what is in Components/), { altKey: true });
+    expect(link('Card')).toBeInTheDocument();
+    expect(link('Badge')).toBeInTheDocument();
+    fireEvent.click(arrow(/Close the list of Components/), { altKey: true });
+    fireEvent.click(arrow(/List what is in Components/));
+    expect(link('Card')).not.toBeInTheDocument();
+  });
+
   test('a page opened by its address has its list open from the start', () => {
     render(<Panel start="/components/labels" />);
     expect(link('Badge')).toBeInTheDocument();

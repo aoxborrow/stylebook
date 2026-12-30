@@ -34,8 +34,8 @@ describe('copyStories', () => {
     // the project's own file is the one the showcase reads now
     const shown = scanComponents(config).map(component => [component.name, component.path]);
     expect(shown).toEqual([
-      ['Separator', 'components/ui/separator.stories.tsx'],
       ['Skeleton', '@aoxborrow/showcase/stories/base/skeleton.stories.tsx'],
+      ['Separator', 'components/ui/separator.stories.tsx'],
     ]);
     expect(copyable(config)).toEqual(['skeleton']);
     fs.rmSync(root, { recursive: true });

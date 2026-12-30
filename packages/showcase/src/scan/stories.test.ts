@@ -118,7 +118,7 @@ describe('scanCategories', () => {
     write('components/Zed.stories.tsx', 'Zoo/Zed');
     write('components/node_modules/x/y.stories.tsx', 'Layout/Hidden');
     fs.writeFileSync(path.join(root, 'components/empty.stories.tsx'), 'export default {};');
-    const categories = scanCategories(resolveConfig(root));
+    const categories = scanCategories(resolveConfig(root, { categories: ['Layout', 'Feedback'] }));
     expect(
       categories.map(category => [category.name, category.components.map(c => c.name)])
     ).toEqual([
@@ -163,15 +163,15 @@ describe('the stories the package ships', () => {
     const root = project({ 'components/ui/separator.tsx': '', 'components/ui/skeleton.tsx': '' });
     expect(names(root)).toEqual([
       [
-        'Separator',
-        '@aoxborrow/showcase/stories/base/separator.stories.tsx',
-        'components/ui/separator.tsx',
-        true,
-      ],
-      [
         'Skeleton',
         '@aoxborrow/showcase/stories/base/skeleton.stories.tsx',
         'components/ui/skeleton.tsx',
+        true,
+      ],
+      [
+        'Separator',
+        '@aoxborrow/showcase/stories/base/separator.stories.tsx',
+        'components/ui/separator.tsx',
         true,
       ],
     ]);

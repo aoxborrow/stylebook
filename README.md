@@ -45,7 +45,10 @@ Everything shown has its path in the code under it, with a copy button.
   side bar. Open or closed is remembered.
 - **The panel** lists the six views. Components and Patterns start open, and Typography, Icons,
   Colors and Theme start closed. A name opens its page and its list, and the arrow beside it
-  only opens or closes the list. The place being read is marked as the page scrolls.
+  only opens or closes the list. Hold `Option` (`Alt`) and the arrow does all of them: a
+  section's arrow every list in the section, and a category's arrow every category beside it.
+  A section that closes closes its lists too. The place being read is marked as the page
+  scrolls.
 - **The search** at the top of the panel looks through every component, story, pattern, icon,
   color and theme step. Press `/`, or `Ctrl+K` (`⌘K` on a Mac) as for a command palette, to
   open the panel at it. Then the arrow keys move, `Enter` opens and `Escape` clears. `Ctrl+K`
@@ -168,9 +171,9 @@ export const Outline: Story = { args: { variant: 'outline' } };
 ```
 
 - **The title names the category**: the part before the slash. The config's `categories` sets
-  the order they are listed in, and a category not named there comes after, by name. The stock
-  stories use seven: Layout, Data display, Navigation, Feedback, Actions and forms, Conversation
-  and Overlays.
+  the ones that come first, and the rest follow by name. With none set they are all by name.
+  The stock stories use seven: Actions and forms, Conversation, Data display, Feedback, Layout,
+  Navigation and Overlays.
 - **Types** come from the package, as above, or from Storybook. Nothing here needs Storybook
   installed.
 - **`args`, `render`, `decorators`, `parameters` and `name`** work as in Storybook. A `layout`
@@ -380,7 +383,7 @@ const config: ShowcaseConfig = {
   stories: ['components'], // folders searched for stories files
   patterns: ['patterns'], // folders searched for patterns
   stock: 'components/ui', // the stock components' folder
-  categories: ['Layout', 'Data display'], // the order the categories are listed in
+  categories: ['Layout', 'Data display'], // the categories listed first, the rest by name
   alias: '@/', // how an import names a file from the project's root
   variants: true, // draw each component's cva variants
   stockStories: true, // use the package's stories where a stock component has none
