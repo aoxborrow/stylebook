@@ -9,6 +9,7 @@ import {
   exportedNames,
   readCva,
   readTags,
+  readUnionProps,
   readVariantSets,
 } from './variants.ts';
 
@@ -148,6 +149,97 @@ describe('readVariantSets', () => {
       'export { ButtonLabel }'
     );
     expect(readVariantSets(source, 'button.tsx')).toEqual([]);
+  });
+});
+
+describe('readUnionProps', () => {
+  const CARD = `function Card({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+  return <div data-size={size} className={className} {...props} />
+}
+
+function Sheet({
+  side = 'right',
+  type = 'button',
+  ...props
+}: Props & {
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  type?: 'button' | 'submit'
+  label: string
+}) {
+  return <div {...props} />
+}
+
+function Plain({ title }: { title: string }) {
+  return <p>{title}</p>
+}
+
+export { Card, Sheet, Plain }
+`;
+  const component = (name: string) => {
+    const found = declaredComponents(CARD).find(declared => declared.name === name);
+    if (!found) throw new Error(name);
+    return found;
+  };
+
+  test('reads a prop typed as a choice of words, and the default its parameters give', () => {
+    expect(readUnionProps(component('Card'))).toEqual({
+      line: 5,
+      dimensions: [{ prop: 'size', values: ['default', 'sm'], default: 'default' }],
+    });
+  });
+
+  test('leaves out a choice that is not of how it looks, and a component with none', () => {
+    expect(readUnionProps(component('Sheet'))).toEqual({
+      line: 14,
+      dimensions: [{ prop: 'side', values: ['top', 'right', 'bottom', 'left'], default: 'right' }],
+    });
+    expect(readUnionProps(component('Plain'))).toBeUndefined();
+  });
+
+  test('is a set of its own, with no cva to name', () => {
+    expect(readVariantSets(CARD, 'components/ui/card.tsx')).toEqual([
+      {
+        component: 'Card',
+        name: '',
+        source: 'components/ui/card.tsx:5',
+        dimensions: [{ prop: 'size', values: ['default', 'sm'], default: 'default' }],
+        sample: undefined,
+      },
+      {
+        component: 'Sheet',
+        name: '',
+        source: 'components/ui/card.tsx:14',
+        dimensions: [
+          { prop: 'side', values: ['top', 'right', 'bottom', 'left'], default: 'right' },
+        ],
+        sample: undefined,
+      },
+    ]);
+  });
+
+  test("a prop the component's cva already has stays the cva's", () => {
+    const source = `const boxVariants = cva('box', { variants: { size: { sm: 'a', lg: 'b' } } });
+
+export function Box({
+  size,
+  tone = 'plain',
+}: { size?: 'sm' | 'lg'; tone?: 'plain' | 'loud' }) {
+  return <div className={boxVariants({ size })} data-tone={tone} />;
+}
+`;
+    expect(
+      readVariantSets(source, 'Box.tsx').map(set => [
+        set.name,
+        set.dimensions.map(dimension => dimension.prop),
+      ])
+    ).toEqual([
+      ['boxVariants', ['size']],
+      ['', ['tone']],
+    ]);
   });
 });
 

@@ -284,6 +284,21 @@ That is enough for a "Badge variants" story under the component's other stories:
 each variant with every value of it, a grid of every pair of the first two, and the path and
 line of the `cva` to copy.
 
+A component with no `cva` has variants too, where its props are a choice of words. The scanner
+reads them from the component's own signature, with the default its parameters give:
+
+```tsx
+function Card({
+  size = 'default',
+  ...props
+}: React.ComponentProps<'div'> & { size?: 'default' | 'sm' }) {
+```
+
+That is a "Card variants" story with a row for `size`. A prop the component's `cva` already has
+stays the `cva`'s, and a choice that isn't of how it looks (`type`, `dir`, `role`) is left out.
+Only a type written in the signature is read: one named there and declared elsewhere is not
+followed.
+
 - **What goes inside the component** is its own name, or the text of a `@sample` tag in its
   file. A size named `icon` or `icon-…` gets a `+`, since text would spill out of it.
 - **A component with no stories at all** is listed when its file carries a `@stylebook` tag, in
@@ -299,8 +314,9 @@ line of the `cva` to copy.
 
 - **A generated story that can't be drawn is left off the page.** A part that needs its parent
   around it throws, and one placed against its parent draws nothing. A component listed by a
-  tag shows its error, since its file asked. In the demo 17 of the 20 sets draw, and the other
-  three are `TabsList`, `SidebarMenuButton` and `BubbleReactions`.
+  tag shows its error, since its file asked. In the demo 28 of the 38 sets draw: 17 of the 20
+  from a `cva`, and 11 of the 18 from props. The rest are parts such as `SheetContent` and
+  `DropdownMenuItem`.
 - **To turn them off**, set `variants: false` in the config, or `parameters: { variants: false }`
   in one stories file's default export.
 
@@ -587,9 +603,9 @@ What changed on the way:
   (`stylebook copy --all`).
 - Stand-ins in the standalone server for the rest of what Next gives a site: `next/font`, an
   image import as an object with its size, and Node's modules in the browser (`node:url`).
-- More from the component itself. The two tags and the `cva` variants are built. Not built:
-  variants from a prop's union type where there is no `cva` (shadcn's `Card` and `Avatar`
-  sizes), a way to name the parent a part needs, and examples written in a doc comment.
+- More from the component itself. The two tags, the `cva` variants and the variants from a
+  prop's type are built. Not built: a prop whose type is declared away from the signature, a
+  way to name the parent a part needs, and examples written in a doc comment.
   [docs/research.md](docs/research.md#stories-defined-in-the-component) has the thinking.
 - The tab's title under Next.js: Next's metadata wins over the one the component sets.
 - ESLint. Types, tests and Prettier run.

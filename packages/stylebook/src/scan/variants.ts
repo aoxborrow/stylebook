@@ -159,6 +159,39 @@ export function declaredComponents(source: string): Declared[] {
   });
 }
 
+// props that are a choice of words but not of how the component looks
+const NOT_A_LOOK = new Set(['type', 'dir', 'role', 'lang', 'target', 'rel', 'name', 'id']);
+
+const WORD = `(?:'[^'\\n]*'|"[^"\\n]*")`;
+const UNION = new RegExp(`([A-Za-z_$][\\w$]*)\\??\\s*:\\s*(${WORD}(?:\\s*\\|\\s*${WORD})+)`, 'g');
+
+// the variants a component has without a cva: the props its signature types as a choice of
+// words, `size?: 'default' | 'sm'`, with the default its parameters give (`size = 'default'`).
+// Only what is written in the signature itself is read: a type named there and declared
+// elsewhere is not followed
+export function readUnionProps(
+  component: Declared
+): { line: number; dimensions: VariantDimension[] } | undefined {
+  const open = component.text.indexOf('(');
+  const signature = open === -1 ? undefined : inside(component.text, open);
+  if (signature === undefined) return undefined;
+  const found = [...signature.matchAll(UNION)].filter(match => !NOT_A_LOOK.has(match[1]));
+  const dimensions = found.map(match => ({
+    prop: match[1],
+    values: [...match[2].matchAll(new RegExp(WORD, 'g'))].map(word => unquote(word[0])),
+    default: new RegExp(`\\b${match[1]}\\s*=\\s*(${WORD})`).exec(signature)?.[1],
+  }));
+  if (dimensions.length === 0) return undefined;
+  const before = component.text.slice(0, open + 1 + found[0].index);
+  return {
+    line: component.line + before.split('\n').length - 1,
+    dimensions: dimensions.map(({ default: written, ...dimension }) => ({
+      ...dimension,
+      default: written === undefined ? undefined : unquote(written),
+    })),
+  };
+}
+
 // the names a file exports: `export function Button`, `export { Button, buttonVariants }`
 export function exportedNames(source: string): Set<string> {
   const names = new Set<string>();
@@ -195,13 +228,14 @@ export function readTags(source: string): { title?: string; sample?: string } {
   return { title: tag('stylebook'), sample: tag('sample') };
 }
 
-// a file's variant sets: each cva with variants, for each exported component that calls it.
+// a file's variant sets: each cva with variants, for each exported component that calls it,
+// then the choices each exported component's own props give that no cva of its has.
 // file is the component's path from the project's root
 export function readVariantSets(source: string, file: string): VariantSet[] {
   const exported = exportedNames(source);
   const components = declaredComponents(source).filter(component => exported.has(component.name));
   const { sample } = readTags(source);
-  return readCva(source).flatMap(cva => {
+  const fromCva = readCva(source).flatMap(cva => {
     const call = new RegExp(`\\b${cva.name.replace(/\$/g, '\\$')}\\s*\\(`);
     return components
       .filter(component => call.test(component.text))
@@ -213,4 +247,26 @@ export function readVariantSets(source: string, file: string): VariantSet[] {
         sample,
       }));
   });
+  const fromProps = components.flatMap(component => {
+    const props = readUnionProps(component);
+    // a prop a cva of the component already has is the cva's to show
+    const taken = new Set(
+      fromCva
+        .filter(set => set.component === component.name)
+        .flatMap(set => set.dimensions.map(dimension => dimension.prop))
+    );
+    const dimensions = props?.dimensions.filter(dimension => !taken.has(dimension.prop)) ?? [];
+    return props && dimensions.length > 0
+      ? [
+          {
+            component: component.name,
+            name: '',
+            source: `${file}:${String(props.line)}`,
+            dimensions,
+            sample,
+          },
+        ]
+      : [];
+  });
+  return [...fromCva, ...fromProps];
 }
