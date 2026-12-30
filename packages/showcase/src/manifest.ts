@@ -45,8 +45,12 @@ export interface ManifestComponent {
   title: string;
   category: string;
   // the stories file, from the project's root: components/ui/button.stories.tsx. A component
-  // listed by a tag in its own file (@showcase) has none
+  // listed by a tag in its own file (@showcase) has none, and one shown with the package's own
+  // stories has the name they are imported by:
+  // @aoxborrow/showcase/stories/base/button.stories.tsx
   path?: string;
+  // its stories are the package's, for a stock component the project has written none for
+  stock?: boolean;
   // the component's own file, where it is beside its stories: components/ui/button.tsx
   file: string;
   // in the order they are written, which a module no longer has once it is loaded
@@ -128,6 +132,35 @@ export interface ColorPage {
   tokens: Token[];
 }
 
+// one step of a scale the theme sets, other than a color: a radius, a shadow, a space
+export interface ThemeToken {
+  // the step: lg
+  name: string;
+  // its anchor on its page: radius-lg
+  id: string;
+  // the Tailwind class that uses it (rounded-lg), which the page draws it with. One the theme
+  // adds beyond Tailwind's own steps has no class the project's CSS is sure to hold, and is
+  // drawn from its variable
+  className?: string;
+  // the variable: --radius-lg
+  variable: string;
+  // what the theme file sets it to, and what its dark theme does. One the theme leaves alone
+  // has Tailwind's value, which only the page can read
+  value?: string;
+  dark?: string;
+  // where the theme file sets it: app.css:42
+  source?: string;
+}
+
+// a scale of the theme on a page of its own: the radii, the shadows, the spacing
+export interface ThemeScale {
+  slug: 'radius' | 'shadows' | 'spacing';
+  label: string;
+  // the one value the steps are worked out from, where there is one: --radius, --spacing
+  base?: ThemeToken;
+  tokens: ThemeToken[];
+}
+
 // one line of the typography page: a label, and the classes its sample is set in
 export interface TypeSpecimen {
   name: string;
@@ -148,5 +181,7 @@ export interface Manifest {
   patterns: ManifestPattern[];
   icons: IconGroup[];
   colors: ColorPage[];
+  // the theme's other scales: radius, shadows, spacing
+  scales: ThemeScale[];
   typography: { sample: string; sections: TypeSection[] };
 }

@@ -30,10 +30,12 @@
       "default": "./dist/vite.js"
     },
     "./styles.css": "./dist/styles.css",
-    "./specimens.css": "./specimens.css"
+    "./specimens.css": "./specimens.css",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "stories",
     "specimens.css"
   ],
   "scripts": {

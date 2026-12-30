@@ -22,6 +22,7 @@ const ICONS = [
   'panel-left-close',
   'search',
   'shapes',
+  'sliders-horizontal',
   'sun',
   'type',
   'x',

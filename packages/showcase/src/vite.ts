@@ -54,6 +54,20 @@ const componentFiles = (manifest: Manifest) => [
   ),
 ];
 
+// an import of each of the package's stories the manifest uses, by the file's place on disk
+const stockImports = (config: ResolvedConfig, manifest: Manifest) =>
+  manifest.categories
+    .flatMap(category => category.components)
+    .filter(component => component.stock && component.path && config.stockStories)
+    .map(component => {
+      const file = path.join(
+        config.stockStories?.dir ?? '',
+        path.posix.basename(component.path ?? '')
+      );
+      return `${JSON.stringify(component.path)}: () => import(${JSON.stringify(fsPath(file))})`;
+    })
+    .join(',\n  ');
+
 // virtual:showcase: the project's styles, the manifest, and the loaders
 function moduleCode(config: ResolvedConfig, manifest: Manifest) {
   const families = config.icons.families
@@ -65,6 +79,11 @@ ${config.setup ? `import * as setup from ${JSON.stringify(`/${config.setup}`)};`
 export const manifest = ${JSON.stringify(manifest)};
 
 const stories = import.meta.glob(${glob(config.stories, '*.stories.{tsx,jsx,ts,js}')});
+// the package's own stories, for the stock components shown with them: each by the name the
+// manifest gives it
+const stockStories = {
+  ${stockImports(config, manifest)}
+};
 const patterns = import.meta.glob(${glob(config.patterns, '*.pattern.{tsx,jsx}')});
 const components = import.meta.glob(${JSON.stringify(componentFiles(manifest))});
 const customIcons = import.meta.glob(${JSON.stringify(`/${config.icons.dir}/*.{tsx,jsx}`)});
@@ -76,7 +95,7 @@ const load = (files, file) =>
   files['/' + file]?.() ?? Promise.reject(new Error(file + ' is not a file the showcase bundles'));
 
 export const loaders = {
-  stories: file => load(stories, file),
+  stories: file => stockStories[file]?.() ?? load(stories, file),
   component: file => load(components, file),
   pattern: file => load(patterns, file),
   // a package's exports, or the project's own icons by their files' names: the export of that
@@ -163,6 +182,8 @@ export function showcase(options: ShowcasePluginOptions = {}): Plugin {
       const entries = [
         ...config.stories.map(dir => `${dir}/**/*.stories.{tsx,jsx,ts,js}`),
         ...config.patterns.map(dir => `${dir}/**/*.pattern.{tsx,jsx}`),
+        // and the package's stories, which stand in for the ones the project hasn't written
+        ...(config.stockStories ? [`${posix(config.stockStories.dir)}/*.stories.tsx`] : []),
       ];
       if (!options.page) return { optimizeDeps: { entries } };
       // the stand-ins take the names before anything else resolves them: where the project
@@ -178,9 +199,27 @@ export function showcase(options: ShowcasePluginOptions = {}): Plugin {
         },
       };
     },
-    resolveId(id) {
-      if (id === MODULE || id === ENTRY) return resolved(id);
-      return undefined;
+    resolveId: {
+      // before Vite's own resolver, which would read one of the package's stories by the
+      // tsconfig nearest to it and not the project's
+      order: 'pre',
+      async handler(id, importer) {
+        if (id === MODULE || id === ENTRY) return resolved(id);
+        // one of the package's stories names the project's files by the alias
+        // (@/components/ui/button) and its packages by name. Both are the project's to find, so
+        // they are resolved as the project would: the alias to its folder, and a package from
+        // the project's root
+        const stock = config.stockStories?.dir;
+        if (!stock || !importer || !posix(importer).startsWith(`${posix(stock)}/`))
+          return undefined;
+        if (id.startsWith('.') || path.isAbsolute(id) || id.startsWith('\0')) return undefined;
+        const from = path.join(config.root, 'index.html');
+        if (id.startsWith(config.alias)) {
+          const file = path.join(config.root, config.aliasDir, id.slice(config.alias.length));
+          return this.resolve(file, from, { skipSelf: true });
+        }
+        return this.resolve(id, from, { skipSelf: true });
+      },
     },
     async load(id) {
       if (id === resolved(ENTRY)) return entryCode();
@@ -250,4 +289,6 @@ export async function projectPlugins(root: string): Promise<PluginOption[]> {
   }
 }
 
-export const LIBRARY_DIR = FROM_SOURCE ? path.dirname(HERE) : HERE;
+// the package's own folder: the page is served files from it, the showcase's own and the stories
+// it ships
+export const LIBRARY_DIR = path.dirname(HERE);

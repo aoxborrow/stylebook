@@ -11,7 +11,7 @@ import {
 
 // where the showcase is and how it moves. Its pages are paths under a base ('/showcase', or
 // nothing when it has a site of its own): '/', '/components/<category>', '/patterns',
-// '/typography', '/icons', '/colors/<page>'. A site's router can drive it (pathname and
+// '/typography', '/icons', '/colors/<page>', '/theme'. A site's router can drive it (pathname and
 // navigate, from the site), and with none it drives itself with the browser's history
 export interface Router {
   // the showcase's own path, without the base: '/components/layout'

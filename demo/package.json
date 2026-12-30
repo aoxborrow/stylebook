@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "A barebones project for the showcase to show: every stock shadcn component with its stories, and the two boards shadcn/create shows a theme on.",
+  "description": "A barebones project for the showcase to show: every stock shadcn component, with no stories of its own (the package's stand in), and the two boards shadcn/create shows a theme on.",
   "dependencies": {
     "@aoxborrow/showcase": "workspace:*",
     "@base-ui/react": "^1.9.0",

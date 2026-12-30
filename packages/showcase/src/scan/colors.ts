@@ -62,10 +62,14 @@ async function modulePalettes(root: string, file: string): Promise<Palette[]> {
 }
 
 // a block's text, from the brace after its opening to the one that closes it
-function block(css: string, opening: RegExp): { text: string; start: number } | undefined {
-  const match = opening.exec(css);
+export function block(
+  css: string,
+  opening: RegExp,
+  from = 0
+): { text: string; start: number } | undefined {
+  const match = new RegExp(opening.source, opening.flags.replace('g', '')).exec(css.slice(from));
   if (!match) return undefined;
-  const open = css.indexOf('{', match.index);
+  const open = css.indexOf('{', from + match.index);
   let depth = 0;
   for (let index = open; index < css.length; index++) {
     if (css[index] === '{') depth++;
@@ -76,14 +80,14 @@ function block(css: string, opening: RegExp): { text: string; start: number } | 
   return undefined;
 }
 
-interface Declaration {
+export interface Declaration {
   name: string;
   value: string;
   // where it is in the block's text
   index: number;
 }
 
-const declarations = (css: string): Declaration[] =>
+export const declarations = (css: string): Declaration[] =>
   [...css.matchAll(/(?:^|[\s;{])--([a-z0-9-]+):\s*([^;]+);/g)].map(match => ({
     name: match[1],
     value: match[2].replace(/\s+/g, ' ').trim(),
@@ -93,10 +97,14 @@ const declarations = (css: string): Declaration[] =>
 // var(--color-grape-600) reads grape-600, and any other value stays as written
 const short = (value: string) => value.replace(/^(?:var|--theme)\(--color-([a-z0-9-]+)\)$/, '$1');
 
-const ROOT_BLOCK = /(^|\n)[^\n{}@]*:root[^{]*\{/;
-const DARK_BLOCK = /(^|\n)\s*\.dark\b[^{]*\{/;
+export const ROOT_BLOCK = /(^|\n)[^\n{}@]*:root[^{]*\{/;
+export const DARK_BLOCK = /(^|\n)\s*\.dark\b[^{]*\{/;
 const THEME_INLINE = /@theme\s+inline\s*\{/;
 const THEME_BLOCK = /@theme\s*(static\s*)?\{/;
+
+// a theme file's text with its comments blanked, not cut, so every declaration keeps its line
+export const withoutComments = (source: string) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '));
 
 // the theme's color tokens, read from the project's theme file as text. Two shapes are known.
 //
@@ -106,8 +114,7 @@ const THEME_BLOCK = /@theme\s*(static\s*)?\{/;
 // Tailwind's own: every --color-* variable of the @theme block, with what it is set to there
 // and what .dark sets it to
 export function readTokens(source: string, file: string): Token[] {
-  // comments are blanked, not cut, so every declaration keeps its line
-  const css = source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '));
+  const css = withoutComments(source);
   const dark = new Map(
     declarations(block(css, DARK_BLOCK)?.text ?? '').map(({ name, value }) => [name, value])
   );

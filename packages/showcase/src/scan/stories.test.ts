@@ -138,3 +138,95 @@ describe('compareCategories', () => {
     ).toEqual(['Layout', 'Feedback', 'Apple', 'Zoo']);
   });
 });
+
+describe('the stories the package ships', () => {
+  // a project with shadcn's Base UI components, none of them with stories
+  function project(files: Record<string, string>, style = 'base-vega') {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stock-'));
+    const all = {
+      'components.json': JSON.stringify({ style, aliases: { ui: '@/components/ui' } }),
+      'package.json': '{}',
+      ...files,
+    };
+    for (const [file, source] of Object.entries(all)) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), source);
+    }
+    return root;
+  }
+  const names = (root: string, config = {}) =>
+    scanCategories(resolveConfig(root, config))
+      .flatMap(category => category.components)
+      .map(component => [component.name, component.path, component.file, component.stock]);
+
+  test('stand in for a stock component that has no stories of its own', () => {
+    const root = project({ 'components/ui/separator.tsx': '', 'components/ui/skeleton.tsx': '' });
+    expect(names(root)).toEqual([
+      [
+        'Separator',
+        '@aoxborrow/showcase/stories/base/separator.stories.tsx',
+        'components/ui/separator.tsx',
+        true,
+      ],
+      [
+        'Skeleton',
+        '@aoxborrow/showcase/stories/base/skeleton.stories.tsx',
+        'components/ui/skeleton.tsx',
+        true,
+      ],
+    ]);
+    fs.rmSync(root, { recursive: true });
+  });
+
+  test("a project's own stories come first", () => {
+    const root = project({
+      'components/ui/separator.tsx': '',
+      'components/ui/separator.stories.tsx': `export default { title: 'Mine/Separator' };\nexport const Default = {};\n`,
+    });
+    expect(names(root)).toEqual([
+      [
+        'Separator',
+        'components/ui/separator.stories.tsx',
+        'components/ui/separator.tsx',
+        undefined,
+      ],
+    ]);
+    fs.rmSync(root, { recursive: true });
+  });
+
+  test('are left out where the project lacks something a story imports', () => {
+    // the card's stories also show a button and a badge, which this project doesn't have
+    const root = project({ 'components/ui/card.tsx': '', 'components/ui/separator.tsx': '' });
+    expect(names(root).map(([name]) => name)).toEqual(['Separator']);
+    fs.rmSync(root, { recursive: true });
+  });
+
+  test('are for the Base UI components only, and can be turned off', () => {
+    const radix = project({ 'components/ui/separator.tsx': '' }, 'new-york');
+    expect(names(radix)).toEqual([]);
+    const off = project({ 'components/ui/separator.tsx': '' });
+    expect(names(off, { stockStories: false })).toEqual([]);
+    fs.rmSync(radix, { recursive: true });
+    fs.rmSync(off, { recursive: true });
+  });
+
+  test('find the components in a project that keeps them under src', () => {
+    const root = project({
+      'tsconfig.json': `{
+  // the alias
+  "compilerOptions": { "paths": { "@/*": ["./src/*"], }, },
+}`,
+      'src/components/ui/separator.tsx': '',
+    });
+    const config = resolveConfig(root);
+    expect([config.aliasDir, config.stock, config.stories]).toEqual([
+      'src',
+      'src/components/ui',
+      ['src/components'],
+    ]);
+    expect(names(root).map(([name, , file]) => [name, file])).toEqual([
+      ['Separator', 'src/components/ui/separator.tsx'],
+    ]);
+    fs.rmSync(root, { recursive: true });
+  });
+});

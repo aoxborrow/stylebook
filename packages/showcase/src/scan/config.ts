@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { TypeSpecimen } from '../manifest.ts';
 
 export interface IconFamily {
@@ -31,6 +32,10 @@ export interface ShowcaseConfig {
   alias?: string;
   // draw each component's cva variants as a generated story. Default: true
   variants?: boolean;
+  // show a stock component that has no stories of its own with the stories the package ships
+  // for it. Default: true, where the project's components are the kind the package has stories
+  // for (shadcn's Base UI components)
+  stockStories?: boolean;
   icons?: {
     // the project's own icons, a component a file. Default: components/icons
     dir?: string;
@@ -74,7 +79,13 @@ export interface ResolvedConfig {
   stock: string;
   categories: string[];
   alias: string;
+  // the folder the alias stands for, from the project's root: '' for '@/*' -> './*', and src for
+  // './src/*'
+  aliasDir: string;
   variants: boolean;
+  // the package's own stories for the stock components, where the project can use them: the
+  // folder they are in, and how an import names it
+  stockStories?: { dir: string; specifier: string };
   icons: { dir: string; families: IconFamily[] };
   colors: { theme?: string; palettes?: string };
   typography: NonNullable<ShowcaseConfig['typography']>;
@@ -134,6 +145,54 @@ const fromAlias = (specifier: unknown, alias: string) =>
     ? specifier.slice(alias.length)
     : undefined;
 
+// the folder an alias stands for, read from the project's tsconfig.json: its paths give
+// '@/*' as './*' or './src/*'. A config that says nothing, or can't be read, means the root
+function aliasFolder(root: string, alias: string): string {
+  try {
+    const text = fs
+      .readFileSync(path.join(root, 'tsconfig.json'), 'utf8')
+      // a tsconfig may have comments and trailing commas, which JSON doesn't
+      .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+      .replace(/,(\s*[}\]])/g, '$1');
+    const options = (JSON.parse(text) as { compilerOptions?: Record<string, unknown> })
+      .compilerOptions;
+    const target = (options?.paths as Record<string, string[]> | undefined)?.[`${alias}*`]?.[0];
+    if (typeof target !== 'string') return '';
+    const base = typeof options?.baseUrl === 'string' ? options.baseUrl : '.';
+    return path.posix
+      .normalize(path.posix.join(base, target.replace(/\*$/, '')))
+      .replace(/^\.\/?|\/$/g, '');
+  } catch {
+    return '';
+  }
+}
+
+// the package's own folder, which holds the stories it ships: beside this file, or else where
+// the project resolves the package (a bundler may have packed this file somewhere else)
+function packageFolder(root: string): string | undefined {
+  const beside = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  if (fs.existsSync(path.join(beside, 'stories'))) return beside;
+  try {
+    const require = createRequire(path.join(root, 'package.json'));
+    return path.dirname(require.resolve(`${PACKAGE}/package.json`));
+  } catch {
+    return undefined;
+  }
+}
+
+const PACKAGE = '@aoxborrow/showcase';
+
+// the stories the package has for the project's stock components: shadcn's components come in
+// more than one kind, and the stories are written for the ones built on Base UI, which a
+// components.json names by a style that starts 'base-'
+function stockStoriesFor(root: string, style: unknown) {
+  const kind = typeof style === 'string' && style.startsWith('base-') ? 'base' : undefined;
+  const folder = kind && packageFolder(root);
+  if (!kind || !folder) return undefined;
+  const dir = path.join(folder, 'stories', kind);
+  return fs.existsSync(dir) ? { dir, specifier: `${PACKAGE}/stories/${kind}` } : undefined;
+}
+
 // the config with everything left out filled in, from the project's components.json and
 // package.json where they say, and from the usual names where they don't
 export function resolveConfig(folder: string, config: ShowcaseConfig = {}): ResolvedConfig {
@@ -148,19 +207,25 @@ export function resolveConfig(folder: string, config: ShowcaseConfig = {}): Reso
     ...(pkg.devDependencies as Record<string, string> | undefined),
   };
   const alias = config.alias ?? '@/';
+  const aliasDir = aliasFolder(root, alias);
+  // a path the alias names, from the project's root
+  const within = (dir: string) => path.posix.join(aliasDir, dir);
+  const ui = fromAlias(aliases.ui, alias);
   const shadcnCss = typeof tailwind.css === 'string' && tailwind.css ? tailwind.css : undefined;
   const theme = config.colors?.theme ?? shadcnCss ?? THEME_FILES.find(exists);
   return {
     root,
     title: config.title ?? 'Showcase',
-    stories: config.stories ?? ['components'],
+    stories: config.stories ?? [within('components')],
     patterns: config.patterns ?? ['patterns'],
-    stock: config.stock ?? fromAlias(aliases.ui, alias) ?? 'components/ui',
+    stock: config.stock ?? within(ui ?? 'components/ui'),
     categories: config.categories ?? DEFAULT_CATEGORIES,
     alias,
+    aliasDir,
     variants: config.variants ?? true,
+    stockStories: config.stockStories === false ? undefined : stockStoriesFor(root, shadcn?.style),
     icons: {
-      dir: config.icons?.dir ?? 'components/icons',
+      dir: config.icons?.dir ?? within('components/icons'),
       families: config.icons?.families ?? ('lucide-react' in installed ? [LUCIDE] : []),
     },
     colors: { theme, palettes: config.colors?.palettes },

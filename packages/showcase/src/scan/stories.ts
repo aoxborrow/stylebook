@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { isHidden, slug, storyId, storyNameFromExport } from '../csf.tsx';
 import type { ManifestCategory, ManifestComponent, ManifestStory } from '../manifest.ts';
@@ -49,7 +50,9 @@ export function readComponent(
   root: string,
   file: string,
   source: string,
-  variants = true
+  variants = true,
+  // the component's file, where it isn't the one beside the stories file
+  component?: string
 ): ManifestComponent {
   // the file's title is the one title in it with a slash ('Layout/AccountCard'), or else the
   // first title, or else the file's name
@@ -75,7 +78,7 @@ export function readComponent(
       },
     ];
   });
-  const own = componentFile(root, file);
+  const own = component ?? componentFile(root, file);
   return {
     slug: slug(title),
     name: parts.at(-1) ?? title,
@@ -116,6 +119,63 @@ export function readTagged(file: string, source: string): ManifestComponent | un
   };
 }
 
+// what a stories file imports: the names after from, a line each or over several
+const importsOf = (source: string) =>
+  [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]);
+
+const ENDINGS = ['.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts'];
+
+// whether the project has everything one of the package's stories imports: the other
+// components and files it names by the alias, and the packages. A story that would fail to
+// load is no use as a stand-in
+function hasImports(config: ResolvedConfig, source: string): boolean {
+  const require = createRequire(path.join(config.root, 'package.json'));
+  return importsOf(source).every(specifier => {
+    if (specifier.startsWith('.') || specifier.startsWith('@aoxborrow/showcase')) return true;
+    if (specifier.startsWith(config.alias)) {
+      const file = path.join(config.root, config.aliasDir, specifier.slice(config.alias.length));
+      return ENDINGS.some(ending => fs.existsSync(file + ending));
+    }
+    try {
+      require.resolve(specifier);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+// the stock components that nothing lists yet, each with the stories the package ships for it:
+// a project's own stories come first, and these stand in where there are none, so a project
+// that has only installed its components already has every one of them to look at. A story is
+// used only where the project has all it imports
+export function stockComponents(
+  config: ResolvedConfig,
+  listed: ManifestComponent[]
+): ManifestComponent[] {
+  const stock = config.stockStories;
+  if (!stock) return [];
+  const taken = new Set(listed.map(component => component.file));
+  return walk(config.root, config.stock)
+    .filter(file => path.posix.dirname(file) === config.stock && /\.(tsx|jsx)$/.test(file))
+    .filter(file => !STORIES_FILE.test(file) && !TEST_FILE.test(file) && !taken.has(file))
+    .flatMap(file => {
+      const name = `${path.posix.basename(file).replace(/\.(tsx|jsx)$/, '')}.stories.tsx`;
+      const full = path.join(stock.dir, name);
+      if (!fs.existsSync(full)) return [];
+      const source = fs.readFileSync(full, 'utf8');
+      if (!hasImports(config, source)) return [];
+      const component = readComponent(
+        config.root,
+        `${stock.specifier}/${name}`,
+        source,
+        config.variants,
+        file
+      );
+      return component.stories.length > 0 ? [{ ...component, stock: true }] : [];
+    });
+}
+
 export const storiesFiles = (config: ResolvedConfig) =>
   [...new Set(config.stories.flatMap(dir => walk(config.root, dir)))]
     .filter(file => STORIES_FILE.test(file))
@@ -134,7 +194,7 @@ export function scanComponents(config: ResolvedConfig): ManifestComponent[] {
     .filter(file => SOURCE_FILE.test(file) && !STORIES_FILE.test(file) && !TEST_FILE.test(file))
     .filter(file => !listed.has(file))
     .flatMap(file => readTagged(file, read(config.root, file)) ?? []);
-  return [...withStories, ...tagged].sort(
+  return [...withStories, ...tagged, ...stockComponents(config, [...withStories, ...tagged])].sort(
     (a, b) => compare(a.category, b.category) || a.name.localeCompare(b.name)
   );
 }

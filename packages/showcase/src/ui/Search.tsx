@@ -10,6 +10,7 @@ const RANK: Record<SearchEntry['kind'], number> = {
   component: 0,
   pattern: 1,
   color: 2,
+  token: 2,
   type: 3,
   icon: 4,
   variants: 5,

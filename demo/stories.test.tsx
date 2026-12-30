@@ -1,9 +1,12 @@
-// every stories file of the demo: each story renders. A project's own test is this file with
-// its own paths, and with the mocks its components need
+// the stories the package ships for shadcn's stock components, on the demo's components: each
+// story renders. The demo has no stories of its own, so these are the ones its showcase shows.
+// A project's own test is this file with its own stories' paths, and with the mocks its
+// components need
 import '@testing-library/jest-dom/vitest';
 import path from 'node:path';
 import { render } from '@testing-library/react';
 import { check } from '@aoxborrow/showcase/checks';
+import { scan } from '@aoxborrow/showcase/scan';
 import { readStories, type StoriesModule } from '@aoxborrow/showcase/csf';
 
 // what jsdom leaves out and Base UI and the components reach for
@@ -31,18 +34,24 @@ beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
-const modules = import.meta.glob<StoriesModule>('./components/**/*.stories.tsx', { eager: true });
+const modules = import.meta.glob<StoriesModule>('../packages/showcase/stories/base/*.stories.tsx', {
+  eager: true,
+});
 const files = Object.entries(modules).map(([file, module]) => ({
-  file: file.replace(/^\.\//, ''),
+  file: file.replace(/^.*\/stories\//, 'stories/'),
   stories: readStories(module),
 }));
 
 describe('the demo', () => {
-  test('has stories', () => {
-    expect(files.length).toBeGreaterThan(0);
+  test('is shown with the stories the package ships: one file for each of its components', async () => {
+    const components = (await scan(path.resolve(import.meta.dirname))).categories.flatMap(
+      category => category.components
+    );
+    expect(components).toHaveLength(files.length);
+    expect(components.every(component => component.stock)).toBe(true);
   });
 
-  test('keeps the rules: no orphans, a stories file for every stock component', async () => {
+  test('keeps the rules: no orphans, stories for every stock component', async () => {
     expect(await check(path.resolve(import.meta.dirname))).toEqual([]);
   });
 

@@ -36,6 +36,7 @@ export const PATTERNS = '/patterns';
 export const TYPOGRAPHY = '/typography';
 export const ICONS = '/icons';
 export const COLORS = '/colors';
+export const THEME = '/theme';
 
 export const categoryHref = (category: Pick<ManifestCategory, 'slug'>) =>
   `/components/${category.slug}`;
@@ -48,6 +49,8 @@ export const variantsId = (component: ManifestComponent, set: VariantSet) =>
 export const variantsName = (set: VariantSet) =>
   set.dimensions.length > 0 ? `${set.component} variants` : set.component;
 export const colorPageHref = (page: { slug: string }) => `${COLORS}/${page.slug}`;
+// a scale's place on the theme's page, and a step's
+export const scaleHref = (scale: { slug: string }) => `${THEME}#${scale.slug}`;
 export const iconId = (group: string, name: string) => `icon-${group}-${name.toLowerCase()}`;
 
 const count = (items: unknown[]) => String(items.length);
@@ -106,6 +109,16 @@ export function buildNav(manifest: Manifest): NavSection[] {
         count: page.palettes.length + page.tokens.length,
       })),
     },
+    // the theme's other scales share a page: each is a few steps and a small example
+    {
+      label: 'Theme',
+      href: THEME,
+      items: manifest.scales.map(scale => ({
+        label: scale.label,
+        href: scaleHref(scale),
+        count: scale.tokens.length,
+      })),
+    },
   ];
   return sections.filter(section => section !== false);
 }
@@ -152,6 +165,15 @@ export function buildSearch(manifest: Manifest): SearchEntry[] {
         label: color.name,
         href: `${colorPageHref(page)}#${color.id}`,
         path: `Colors / ${page.label}`,
+      }))
+    ),
+    ...manifest.scales.flatMap(scale =>
+      scale.tokens.map(token => ({
+        kind: 'token' as const,
+        // a step by the class that uses it (rounded-lg), or else by its number (spacing 4)
+        label: token.className ?? `${scale.label.toLowerCase()} ${token.name}`,
+        href: `${THEME}#${token.id}`,
+        path: `Theme / ${scale.label}`,
       }))
     ),
     ...manifest.icons.flatMap(group =>

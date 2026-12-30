@@ -1,4 +1,4 @@
-/* the classes the showcase's typography page sets its samples in. They are Tailwind's, and a
+/* the classes the showcase's typography and theme pages set their samples in. They are Tailwind's, and a
    project's CSS holds only the classes its own files name, so import this beside the project's
    styles (in the CSS the showcase loads, not the site's) to have them all:
 
@@ -9,3 +9,5 @@
 @source inline("font-{sans,mono} tabular-nums uppercase");
 @source inline("tracking-{tighter,tight,normal,wide,widest}");
 @source inline("text-{foreground,card-foreground,secondary-foreground,accent-foreground,muted-foreground,primary,destructive}");
+@source inline("rounded-{xs,sm,md,lg,xl,2xl,3xl,4xl}");
+@source inline("shadow-{2xs,xs,sm,md,lg,xl,2xl}");

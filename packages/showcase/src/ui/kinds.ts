@@ -5,13 +5,14 @@ import {
   LayoutTemplateIcon,
   PaletteIcon,
   ShapesIcon,
+  SlidersHorizontalIcon,
   TypeIcon,
 } from './icons.tsx';
 
 // what a thing in the showcase is, by the icon beside its name, on the pages and in the
 // search: a component, one story of it (an example of it in one state, or of one of its
 // parts), its variants as the showcase generates them, a pattern, a section of the typography
-// page, a palette or a color token, an icon
+// page, a palette or a color token, a step of another scale of the theme, an icon
 export const KIND_ICONS = {
   component: ComponentIcon,
   story: BookmarkIcon,
@@ -19,6 +20,7 @@ export const KIND_ICONS = {
   pattern: LayoutTemplateIcon,
   type: TypeIcon,
   color: PaletteIcon,
+  token: SlidersHorizontalIcon,
   icon: ShapesIcon,
 };
 

@@ -22,12 +22,14 @@ const withoutEnding = (file: string) => file.replace(/\.(tsx|jsx|ts|js|mts|mjs)$
 
 // the files a source imports from the project, by their paths from its root without endings:
 // '@/components/Card' under the alias '@/', and './Card' beside the file itself
-export function projectImports(source: Source, alias: string): string[] {
+export function projectImports(source: Source, alias: string, aliasDir = ''): string[] {
   const specifiers = [...source.source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(
     match => match[1]
   );
   return specifiers.flatMap(specifier => {
-    if (specifier.startsWith(alias)) return [withoutEnding(specifier.slice(alias.length))];
+    if (specifier.startsWith(alias)) {
+      return [withoutEnding(path.posix.join(aliasDir, specifier.slice(alias.length)))];
+    }
     if (specifier.startsWith('.')) {
       return [withoutEnding(path.posix.join(path.posix.dirname(source.file), specifier))];
     }
@@ -48,7 +50,9 @@ export function findOrphans(config: ResolvedConfig, sources = readSources(config
   const site = sources.filter(source => !isShowcases(source.file, config));
   const imported = new Set(
     site.flatMap(source =>
-      projectImports(source, config.alias).filter(file => file !== withoutEnding(source.file))
+      projectImports(source, config.alias, config.aliasDir).filter(
+        file => file !== withoutEnding(source.file)
+      )
     )
   );
   return scanComponents(config)
@@ -60,16 +64,14 @@ export function findOrphans(config: ResolvedConfig, sources = readSources(config
     );
 }
 
-// every stock component has a stories file, so the showcase shows the whole kit
+// every stock component has stories, so the showcase shows the whole kit: its own, beside it,
+// or the ones the package ships for it
 export function missingStories(config: ResolvedConfig): string[] {
+  const shown = new Set(scanComponents(config).map(component => component.file));
   return walk(config.root, config.stock)
     .filter(file => path.posix.dirname(file) === config.stock)
     .filter(file => /\.(tsx|jsx)$/.test(file) && !/\.(test|spec|stories)\.[jt]sx$/.test(file))
-    .filter(file =>
-      ['.stories.tsx', '.stories.jsx'].every(
-        ending => !fs.existsSync(path.join(config.root, withoutEnding(file) + ending))
-      )
-    );
+    .filter(file => !shown.has(file));
 }
 
 export function checkResolved(config: ResolvedConfig): Problem[] {
@@ -89,7 +91,7 @@ export function checkResolved(config: ResolvedConfig): Problem[] {
     ...missingStories(config).map(file => ({
       rule: 'missing-stories' as const,
       file,
-      message: 'a stock component with no stories file',
+      message: "a stock component with no stories, its own or the package's",
     })),
     // the showcase links to a component by its title as Storybook writes it in an id
     // ("Layout/AccountCard" is #layout-accountcard), so two files can't share one

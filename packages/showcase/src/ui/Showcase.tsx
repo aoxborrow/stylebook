@@ -7,11 +7,12 @@ import { ShowcaseProvider, type Loaders } from './context.ts';
 import { cx } from './cx.ts';
 import { IconsPage } from './IconsPage.tsx';
 import { IndexPage } from './IndexPage.tsx';
-import { buildNav, buildSearch, COLORS, COMPONENTS, ICONS, PATTERNS, TYPOGRAPHY } from './nav.ts';
+import { buildNav, buildSearch, COMPONENTS, ICONS, PATTERNS, THEME, TYPOGRAPHY } from './nav.ts';
 import { currentTheme, setTheme, THEME_STORAGE_KEY } from './panel.ts';
 import { PatternsPage } from './PatternsPage.tsx';
 import { Link, relativePath, RouterProvider, useHistoryRouter, type Router } from './router.tsx';
 import { Shell } from './Shell.tsx';
+import { ThemePage } from './ThemePage.tsx';
 import { TypographyPage } from './TypographyPage.tsx';
 
 export interface ShowcaseProps {
@@ -44,6 +45,7 @@ function page(manifest: Manifest, path: string): { title?: string; content: Reac
   if (path === PATTERNS) return { title: 'Patterns', content: <PatternsPage /> };
   if (path === TYPOGRAPHY) return { title: 'Typography', content: <TypographyPage /> };
   if (path === ICONS) return { title: 'Icons', content: <IconsPage /> };
+  if (path === THEME) return { title: 'Theme', content: <ThemePage /> };
   const [, section, slug] = path.split('/');
   if (section === 'components') {
     // the categories keep the order of the first view and the side panel, which the links to
@@ -130,7 +132,8 @@ function WithHistory(props: Omit<ShowcaseProps, 'pathname' | 'navigate'>) {
 }
 
 // the showcase: a project's design system in five parts (the components' stories on a page for
-// each category, the patterns they make, the type, the icons and the colors), in a frame of its
+// each category, the patterns they make, the type, the icons, the colors and the theme's other
+// scales), in a frame of its
 // own: a floating button and the side panel it opens. Each page draws straight on the page
 // background, with captions and nothing else around the components.
 //

@@ -18,7 +18,7 @@
     "check": "tsx packages/showcase/src/cli.ts check demo",
     "build": "yarn workspace @aoxborrow/showcase build",
     "example:next": "yarn build && yarn workspace showcase-example-next dev",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p demo && tsc --noEmit -p examples/next",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/showcase/stories && tsc --noEmit -p demo && tsc --noEmit -p examples/next",
     "test": "vitest run",
     "format": "prettier --check .",
     "format:fix": "prettier --write --list-different .",
