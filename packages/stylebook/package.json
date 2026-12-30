@@ -29,9 +29,7 @@
   "engines": {
     "node": ">=24"
   },
-  "bin": {
-    "stylebook": "dist/cli.js"
-  },
+  "bin": "dist/cli.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

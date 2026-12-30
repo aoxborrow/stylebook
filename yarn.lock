@@ -42,7 +42,7 @@ __metadata:
     react: ">=18"
     react-dom: ">=18"
   bin:
-    stylebook: ./dist/cli.js
+    stylebook: dist/cli.js
   languageName: unknown
   linkType: soft
 
