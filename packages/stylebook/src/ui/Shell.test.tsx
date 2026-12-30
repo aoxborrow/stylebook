@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import type { NavSection } from './nav.ts';
+import { rememberLists } from './panel.ts';
 import { RouterProvider } from './router.tsx';
 import { Shell } from './Shell.tsx';
 
@@ -50,6 +51,7 @@ beforeEach(() => {
     Object.assign(Element.prototype, { scrollIntoView: () => {} });
   }
   localStorage.clear();
+  rememberLists(new Map());
   delete document.documentElement.dataset.stylebookNav;
 });
 
@@ -205,6 +207,20 @@ describe('the panel', () => {
     fireEvent.click(arrow(/Close the list of Components/), { altKey: true });
     fireEvent.click(arrow(/List what is in Components/));
     expect(link('Card')).not.toBeInTheDocument();
+  });
+
+  test('what was open is still open when the panel is mounted again, as a router may', () => {
+    const first = render(<Panel />);
+    fireEvent.click(arrow(/List what is in Layout/));
+    fireEvent.click(arrow(/Close the list of Components/));
+    fireEvent.click(arrow(/List what is in Components/));
+    fireEvent.click(arrow(/List what is in Labels/));
+    first.unmount();
+    // on another page: its own list opens, and the one opened by hand is as it was left
+    render(<Panel start="/typography" />);
+    expect(link('Badge')).toBeInTheDocument();
+    expect(link('Card')).not.toBeInTheDocument();
+    expect(link('Type scale')).toBeInTheDocument();
   });
 
   test('a page opened by its address has its list open from the start', () => {

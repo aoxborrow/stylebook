@@ -10,6 +10,16 @@ export function setPanelOpen(open: boolean) {
   else delete document.documentElement.dataset.stylebookNav;
 }
 
+// the lists someone opened or closed in the panel, for as long as the page lives. A site's
+// router may mount the stylebook again for each of its pages (Next.js does, for a page under a
+// catch-all route), and the panel a moment ago is what they expect to find. It is kept here and
+// not in storage, so the first render after a full load is the one the server drew
+let lists: ReadonlyMap<string, boolean> = new Map();
+export const rememberedLists = () => lists;
+export function rememberLists(opened: ReadonlyMap<string, boolean>) {
+  lists = opened;
+}
+
 // the theme the panel's switch last set, kept the same way. The theme itself is the site's: a
 // dark or a light class on <html>, which is what shadcn's themes and Tailwind's dark variant
 // read

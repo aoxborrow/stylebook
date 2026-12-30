@@ -17,7 +17,7 @@ import {
   SunIcon,
 } from './icons.tsx';
 import type { NavItem, NavSection, SearchEntry } from './nav.ts';
-import { PANEL_STORAGE_KEY, setPanelOpen } from './panel.ts';
+import { PANEL_STORAGE_KEY, rememberedLists, rememberLists, setPanelOpen } from './panel.ts';
 import { Link, useRouter } from './router.tsx';
 import { search, SearchInput, SearchResultList } from './Search.tsx';
 
@@ -167,7 +167,12 @@ export function Shell({
   // one's page opens it, by its name here or any other way, so the name is the one thing to
   // click. Its arrow closes it again, or opens it, without leaving the page. Only the ones
   // that have been opened or closed are kept
-  const [opened, setOpened] = useState(() => withPageOpen(new Map(), sections, path));
+  // It starts from what was open the last time the panel was on the page (panel.ts), and that
+  // is kept up as it changes
+  const [opened, setOpened] = useState(() => withPageOpen(rememberedLists(), sections, path));
+  useEffect(() => {
+    rememberLists(opened);
+  }, [opened]);
   // on a new page, or a new list of sections, as it renders and not after: an effect would
   // draw the panel once without the page's own list open
   const [shown, setShown] = useState({ sections, path });
