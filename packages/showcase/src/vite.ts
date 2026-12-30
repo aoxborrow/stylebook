@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin, PluginOption, ViteDevServer } from 'vite';
+import { loadEnv, type Plugin, type PluginOption, type ViteDevServer } from 'vite';
 import type { Manifest } from './manifest.ts';
 import {
   loadConfig,
@@ -189,7 +189,11 @@ export function showcase(options: ShowcasePluginOptions = {}): Plugin {
       // the stand-ins take the names before anything else resolves them: where the project
       // has Next installed, Vite would otherwise bundle the real module, which doesn't run
       // outside Next
+      // and a Next app's code reads process.env, which Next writes in as it builds: NODE_ENV,
+      // and the NEXT_PUBLIC_ variables of the project's .env files. A browser has no process
+      const env = { NODE_ENV: 'development', ...loadEnv('development', root, 'NEXT_PUBLIC_') };
       return {
+        define: { 'process.env': JSON.stringify(env) },
         optimizeDeps: { entries, exclude: Object.keys(NEXT_SHIMS) },
         resolve: {
           alias: Object.entries(NEXT_SHIMS).map(([name, file]) => ({

@@ -224,21 +224,44 @@ export function resolveConfig(folder: string, config: ShowcaseConfig = {}): Reso
   };
 }
 
+// Node's own import(), out of a bundler's sight. One that packs this file for a server (Next's)
+// can't follow an import of a path worked out as it runs, and a comment telling it to leave the
+// import alone doesn't survive the build, which wraps the import's argument in a helper
+const nodeImport = new Function('specifier', 'return import(specifier)') as (
+  specifier: string
+) => Promise<unknown>;
+
 // a module of the project, loaded fresh: Node keeps a module by its address, so a file that has
-// changed since it was last loaded gets a new one. The first load has the plain address, which
-// is the one a test runner or a bundler standing in for Node knows how to read
+// changed since it was last loaded gets a new one
 const loadedAt = new Map<string, number>();
-export async function importFresh<T>(file: string): Promise<T> {
+async function importFresh<T>(file: string): Promise<T> {
   const changed = fs.statSync(file).mtimeMs;
   const first = loadedAt.get(file) ?? changed;
   loadedAt.set(file, first);
   const href = pathToFileURL(file).href;
-  // a bundler that packs this file for a server (Next's) is told to leave the import to Node
-  return (await import(
-    /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ changed === first
-      ? href
-      : `${href}?t=${String(changed)}`
-  )) as T;
+  const specifier = changed === first ? href : `${href}?t=${String(changed)}`;
+  try {
+    return (await nodeImport(specifier)) as T;
+  } catch (error) {
+    // a test runner that runs this file in a context of its own gives that context no import
+    // of Node's: there the runner's import, written plainly, is the one that works
+    if (!(error instanceof TypeError && error.message.includes('dynamic import callback'))) {
+      throw error;
+    }
+    return (await import(/* @vite-ignore */ specifier)) as T;
+  }
+}
+
+// a module's default export. A loader that turns a module into CommonJS on the way in (tsx,
+// for a file in a package that isn't "type": "module") hands the exports back wrapped once more
+export async function importDefault<T>(file: string): Promise<T | undefined> {
+  const loaded = (await importFresh<{ default?: unknown }>(file)).default;
+  const wrapped =
+    typeof loaded === 'object' &&
+    loaded !== null &&
+    'default' in loaded &&
+    ('__esModule' in loaded || Object.keys(loaded).length === 1);
+  return (wrapped ? (loaded as { default: unknown }).default : loaded) as T | undefined;
 }
 
 // a project's config file, if it has one. Node reads a .ts file by leaving out its types, so the
@@ -248,5 +271,5 @@ export async function loadConfig(root: string): Promise<ShowcaseConfig> {
     fs.existsSync(candidate)
   );
   if (!file) return {};
-  return (await importFresh<{ default?: ShowcaseConfig }>(file)).default ?? {};
+  return (await importDefault<ShowcaseConfig>(file)) ?? {};
 }

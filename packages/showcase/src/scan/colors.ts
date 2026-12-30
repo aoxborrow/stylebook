@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { formatHex } from 'culori';
 import type { ColorPage, Palette, Token } from '../manifest.ts';
-import { importFresh, type ResolvedConfig } from './config.ts';
+import { importDefault, type ResolvedConfig } from './config.ts';
 import { lineAt } from './files.ts';
 
 type Families = Record<string, string | Record<string, string>>;
@@ -54,8 +54,8 @@ const palettesOf = (families: Families, sourceOf: (name: string) => string): Pal
 async function modulePalettes(root: string, file: string): Promise<Palette[]> {
   const full = path.join(root, file);
   const source = fs.readFileSync(full, 'utf8');
-  const loaded = await importFresh<{ default?: Families }>(full);
-  return palettesOf(loaded.default ?? {}, name => {
+  const families = (await importDefault<Families>(full)) ?? {};
+  return palettesOf(families, name => {
     const at = new RegExp(`^\\s*['"]?${name}['"]?: `, 'm').exec(source)?.index;
     return at === undefined ? file : `${file}:${String(lineAt(source, at))}`;
   });
@@ -126,43 +126,50 @@ export function readTokens(source: string, file: string): Token[] {
       return name.startsWith('color-') && variable ? [[variable, name.slice(6)] as const] : [];
     })
   );
+  // the two ways a theme names its colors, and a file may use both (a Tailwind theme that
+  // also makes a few colors of variables set elsewhere): shadcn's first, in the order :root
+  // sets them, then the --color-* variables @theme sets itself
   const root = block(css, ROOT_BLOCK);
-  if (colors.size > 0 && root) {
-    // in the order :root sets them
-    return declarations(root.text).flatMap(({ name: variable, value: light, index }) => {
-      const name = colors.get(variable);
-      if (name === undefined) return [];
-      const inDark = dark.get(variable);
-      return [
-        {
-          name,
-          id: `token-${name}`,
-          light: short(light),
-          dark: inDark === undefined || inDark === light ? undefined : short(inDark),
-          source: `${file}:${String(lineAt(css, root.start + index))}`,
-          paint: `var(--${variable})`,
-        },
-      ];
-    });
-  }
+  const fromRoot: Token[] =
+    colors.size > 0 && root
+      ? declarations(root.text).flatMap(({ name: variable, value: light, index }) => {
+          const name = colors.get(variable);
+          if (name === undefined) return [];
+          const inDark = dark.get(variable);
+          return [
+            {
+              name,
+              id: `token-${name}`,
+              light: short(light),
+              dark: inDark === undefined || inDark === light ? undefined : short(inDark),
+              source: `${file}:${String(lineAt(css, root.start + index))}`,
+              paint: `var(--${variable})`,
+            },
+          ];
+        })
+      : [];
   const theme = block(css, THEME_BLOCK);
-  if (!theme) return [];
-  return declarations(theme.text)
-    .filter(({ name }) => name.startsWith('color-'))
-    .map(({ name: variable, value: light, index }) => {
-      const name = variable.slice(6);
-      const inDark = dark.get(variable);
-      return {
-        name,
-        id: `token-${name}`,
-        light: short(light),
-        dark: inDark === undefined || inDark === light ? undefined : short(inDark),
-        source: `${file}:${String(lineAt(css, theme.start + index))}`,
-        // --theme(--color-fire-300), which only a theme file can say, is var() in a style.
-        // Tailwind leaves a token no class uses out of the CSS, so the value is the fallback
-        paint: `var(--${variable}, ${light.replace(/--theme\(/g, 'var(')})`,
-      };
-    });
+  const named = new Set(fromRoot.map(token => token.name));
+  const fromTheme: Token[] = theme
+    ? declarations(theme.text)
+        .filter(({ name }) => name.startsWith('color-') && !named.has(name.slice(6)))
+        .map(({ name: variable, value: light, index }) => {
+          const name = variable.slice(6);
+          const inDark = dark.get(variable);
+          return {
+            name,
+            id: `token-${name}`,
+            light: short(light),
+            dark: inDark === undefined || inDark === light ? undefined : short(inDark),
+            source: `${file}:${String(lineAt(css, theme.start + index))}`,
+            // --theme(--color-fire-300), which only a theme file can say, is var() in a
+            // style. Tailwind leaves a token no class uses out of the CSS, so the value is
+            // the fallback
+            paint: `var(--${variable}, ${light.replace(/--theme\(/g, 'var(')})`,
+          };
+        })
+    : [];
+  return [...fromRoot, ...fromTheme];
 }
 
 const SCALE_STEP = /^(.+)-(\d{2,3})$/;

@@ -86,7 +86,9 @@ loads, for the classes the typography and theme pages draw with:
 ```
 
 A component that imports `next/link`, `next/image` or `next/navigation` gets a plain stand-in
-there. Only the image one has been tried, on three stories, and none against a real site.
+there, and `process.env` has `NODE_ENV` and the project's `NEXT_PUBLIC_` variables. Tried on
+three Next.js sites: their stories render, but a site's fonts (`next/font`) and imported images
+don't come through, so a Next.js site is better served by a route.
 
 ### On a route of a Next.js app
 
@@ -116,7 +118,11 @@ import { Showcase, type Loaders, type Manifest } from '@aoxborrow/showcase';
 
 const loaders: Loaders = {
   stories: file => import(`../../../components/${file.slice(11, -12)}.stories.tsx`),
-  component: file => import(`../../../components/${file.slice(11, -4)}.tsx`),
+  // the stock components' own files, for their generated variants
+  component: file =>
+    file.startsWith('components/ui/')
+      ? import(`../../../components/ui/${file.slice(14, -4)}.tsx`)
+      : Promise.reject(new Error('not a stock component')),
   pattern: file => import(`../../../patterns/${file.slice(9, -12)}.pattern.tsx`),
 };
 
@@ -137,6 +143,21 @@ export function ShowcaseClient({ manifest }: { manifest: Manifest }) {
 The loaders are written in the site because a bundler has to see each `import()` written out.
 `component` brings a component's own file, for its generated variants, and `icons` (not shown)
 brings a group of icons. Keeping the route out of a production build is the site's job.
+
+Three things differ from the standalone server, each found by putting the package on a real
+site's route:
+
+- **Everything shown is client code.** `<Showcase>` is a client component, so each file a
+  loader can reach is bundled for the browser. Stories are written for that. A `component`
+  loader over the whole `components` folder would take in every file there, and one that
+  imports `next/headers` or `server-only` then fails the build: point it at the folder whose
+  components have variants, as above. A pattern can't be a server component either.
+- **The package's stories don't stand in.** A bundler given one `import()` for them takes all
+  64, and the ones for components the project doesn't have fail to build. Copy them in once
+  with `showcase copy --all` ([Stock stories](#stock-stories)), and set `stockStories: false`.
+- **The CSS** is the site's own, plus a file the showcase's route imports for the classes only
+  stories and patterns use, with `@import '@aoxborrow/showcase/specimens.css'` among its other
+  imports at the top.
 
 ### In a Vite app
 
@@ -495,8 +516,10 @@ uses this library yet. Compared with those copies:
 
 - A static build of the standalone showcase, to deploy it as a preview.
 - Stock stories for the Radix components.
-- Stock stories on a route of a Next.js app: the loader there has to import them from the
-  package, which is untried.
+- Stock stories standing in on a route of a Next.js app. There they are copied in
+  (`showcase copy --all`).
+- Stand-ins in the standalone server for the rest of what Next gives a site: `next/font`, an
+  image import as an object with its size, and Node's modules in the browser (`node:url`).
 - More from the component itself. The two tags and the `cva` variants are built. Not built:
   variants from a prop's union type where there is no `cva` (shadcn's `Card` and `Avatar`
   sizes), a way to name the parent a part needs, and examples written in a doc comment.

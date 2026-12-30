@@ -9,7 +9,9 @@ const within = (file: string, folder: string, ending: string) =>
 
 // the imports are written with both ends of the path fixed, so the bundler finds every stories
 // file under components/ and every pattern under patterns/, and gives each a chunk of its own.
-// A component's own file is loaded for the variants the showcase generates
+// A component's own file is loaded for the variants the showcase generates. That import takes
+// in every file under components/ as client code: a site with server-only components there
+// names the folder of the ones with variants instead (components/ui)
 const loaders: Loaders = {
   stories: file =>
     import(`../../../components/${within(file, 'components/', '.stories.tsx')}.stories.tsx`),

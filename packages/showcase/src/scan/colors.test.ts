@@ -86,6 +86,32 @@ describe('readTokens', () => {
     ]);
   });
 
+  test('reads both from a Tailwind theme that also makes a color of a variable', () => {
+    const css = `@theme {
+  --color-page: #ffffff;
+}
+
+@theme inline {
+  --color-tool: var(--tool);
+}
+
+:root {
+  --radius: 0.375rem;
+}
+`;
+    expect(readTokens(css, 'app/theme.css').map(token => token.name)).toEqual(['page']);
+    expect(
+      readTokens(`${css}\n:root {\n  --tool: #2563eb;\n}\n`, 'app/theme.css').map(
+        token => token.name
+      )
+    ).toEqual(['page']);
+    expect(
+      readTokens(css.replace('--radius: 0.375rem;', '--tool: #2563eb;'), 'app/theme.css').map(
+        token => token.name
+      )
+    ).toEqual(['tool', 'page']);
+  });
+
   test('a file with no theme has no tokens', () => {
     expect(readTokens('body { color: red; }', 'app.css')).toEqual([]);
   });

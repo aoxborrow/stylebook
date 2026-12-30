@@ -35,7 +35,8 @@
   },
   "files": [
     "dist",
-    "stories",
+    "stories/base",
+    "stories/link.tsx",
     "specimens.css"
   ],
   "scripts": {
