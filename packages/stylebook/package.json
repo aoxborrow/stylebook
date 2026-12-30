@@ -17,11 +17,11 @@
   "author": "Aaron Oxborrow",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aoxborrow/showcase.git",
+    "url": "git+https://github.com/aoxborrow/stylebook.git",
     "directory": "packages/stylebook"
   },
-  "homepage": "https://github.com/aoxborrow/showcase#readme",
-  "bugs": "https://github.com/aoxborrow/showcase/issues",
+  "homepage": "https://github.com/aoxborrow/stylebook#readme",
+  "bugs": "https://github.com/aoxborrow/stylebook/issues",
   "publishConfig": {
     "access": "public"
   },
@@ -64,7 +64,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tailwindcss -i src/ui/styles.css -o dist/styles.css --minify",
     "icons": "tsx scripts/icons.ts",
-    "prepack": "sed 's#](docs/#](https://github.com/aoxborrow/showcase/blob/main/docs/#g' ../../README.md > README.md && yarn build",
+    "prepack": "sed 's#](docs/#](https://github.com/aoxborrow/stylebook/blob/main/docs/#g' ../../README.md > README.md && yarn build",
     "postpack": "rm -f README.md"
   },
   "peerDependencies": {
