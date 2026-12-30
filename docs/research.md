@@ -160,6 +160,16 @@ an opinionated Storybook setup for React with 3 stars and nothing since 2022. No
 has `coloringbook` in its name. The rest of GitHub is literal coloring books. Its weakness as
 a name: it suggests color only, not components and type.
 
+### showroom and stylebook
+
+Looked at on 29 December 2026, on npm and GitHub. Neither has a popular JavaScript project.
+Both unscoped npm names are taken by dead packages.
+
+| Name        | Projects like this one with that name                                                                                                                                                                                                                                                                                                                                                             | Everything else with the name                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `showroom`  | [OpusCapita/react-showroom-client](https://github.com/OpusCapita/react-showroom-client), a catalog of React components (241 stars, dead since 2019). [react-showroom](https://github.com/malcolm-kee/react-showroom), component docs from markdown (45 stars, last release 2023, 341 downloads a week). `showroom` itself, for web components (88 stars, dead). `@ofzza/showroom`, new and active | SHOWROOM, a Japanese live-streaming service, which is most of GitHub's results. Car and 3D showrooms                 |
+| `stylebook` | `@ivaninvladimir/vue-stylebook`, a living style guide for Vue (2026, small). [stylebooks/stylebook](https://github.com/stylebooks/stylebook), theming for Storybook docs (10 stars). Peiiii/stylebook, a catalog of UI styles (4 stars)                                                                                                                                                           | The AP Stylebook, the journalists' style guide. Liferay's Style Books and Citrix's StyleBooks, both product features |
+
 ### Other names checked
 
 As an unscoped npm name and as a GitHub repo name.
