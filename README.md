@@ -527,6 +527,14 @@ yarn check           # the rules, on the demo
 yarn lint            # types and formatting
 ```
 
+To release a version: set it in `packages/stylebook/package.json`, commit, and push a tag of
+the same number. `.github/workflows/publish.yml` checks and publishes it.
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
 The frame's icons are copied from Lucide by `yarn workspace @aoxborrow/stylebook icons`. Its
 classes all carry the `sc:` prefix: write `sc:flex`, never `flex`, in `packages/stylebook/src/ui`.
 

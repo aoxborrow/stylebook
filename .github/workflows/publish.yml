@@ -1,0 +1,36 @@
+name: Publish
+
+# a version tag publishes that version to npm: pushing v0.2.0 publishes 0.2.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  # npm's trusted publishing: the registry takes this run's own identity in place of a token.
+  # The package names this workflow as its publisher, in its settings on npmjs.com
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # no registry-url here: with one, setup-node sets a token that npm would use in place of
+      # the run's identity
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn build
+      - run: yarn lint
+      - run: yarn test
+      - name: The tag is the package's version
+        run: test "v$(node -p "require('./packages/stylebook/package.json').version")" = "$GITHUB_REF_NAME"
+      # builds the package again and copies the README in (prepack)
+      - run: npm publish
+        working-directory: packages/stylebook
