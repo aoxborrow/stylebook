@@ -98,6 +98,22 @@ there, and `process.env` has `NODE_ENV` and the project's `NEXT_PUBLIC_` variabl
 three Next.js sites: their stories render, but a site's fonts (`next/font`) and imported images
 don't come through, so a Next.js site is better served by a route.
 
+### As static files
+
+```bash
+yarn stylebook build                       # into stylebook-static
+yarn stylebook build --out public/design   # another folder
+yarn stylebook build --base /design        # to be served from /design, not the site's root
+```
+
+The same stylebook as files, for any host that serves files: a preview of a branch, a page of
+the docs. It writes the page at every address the stylebook has (`/typography`,
+`/components/layout`), so a link to any of them works, and a reload, with no rule on the host
+to send every address to one page. An address it doesn't have gets `404.html`, the same page,
+on a host that uses one.
+
+What it shows is what the project's files held when it was built.
+
 ### On a route of a Next.js app
 
 `examples/next` is the least a site needs: a page that scans on the server, and a client part
@@ -566,7 +582,6 @@ What changed on the way:
 
 ## Not built yet
 
-- A static build of the standalone stylebook, to deploy it as a preview.
 - Stock stories for the Radix components.
 - Stock stories standing in on a route of a Next.js app. There they are copied in
   (`stylebook copy --all`).

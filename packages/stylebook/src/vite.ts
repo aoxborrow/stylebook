@@ -1,8 +1,10 @@
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv, type Plugin, type PluginOption, type ViteDevServer } from 'vite';
 import type { Manifest } from './manifest.ts';
+import { categoryHref, colorPageHref, pageHref } from './ui/nav.ts';
 import {
   loadConfig,
   resolveConfig,
@@ -39,7 +41,28 @@ export interface StylebookPluginOptions {
 }
 
 const posix = (file: string) => file.split(path.sep).join('/');
-const fsPath = (file: string) => `/@fs/${posix(file).replace(/^\//, '')}`;
+// a file outside the project, as an import names it: the dev server's own address for a file
+// by its place on disk, and in a build that place itself
+const fsPath = (file: string, building = false) =>
+  building ? posix(file) : `/@fs/${posix(file).replace(/^\//, '')}`;
+
+// the page a static build is made from. It is no file: the plugin answers for it
+export const STATIC_PAGE = 'stylebook.html';
+
+// every address of a project's stylebook, for a static build to have a page at each: a host
+// that only serves files then answers a link to any of them, and a reload
+export function staticRoutes(manifest: Manifest): string[] {
+  return [
+    '/',
+    ...manifest.categories.map(categoryHref),
+    ...(manifest.patterns.length > 0 ? ['/patterns'] : []),
+    '/typography',
+    '/icons',
+    ...(manifest.colors.length > 0 ? ['/colors', ...manifest.colors.map(colorPageHref)] : []),
+    '/theme',
+    ...manifest.pages.map(pageHref),
+  ];
+}
 const glob = (dirs: string[], pattern: string) =>
   JSON.stringify([...dirs.map(dir => `/${dir}/**/${pattern}`), '!**/node_modules/**']);
 
@@ -59,7 +82,7 @@ const componentFiles = (manifest: Manifest) => [
 ];
 
 // an import of each of the package's stories the manifest uses, by the file's place on disk
-const stockImports = (config: ResolvedConfig, manifest: Manifest) =>
+const stockImports = (config: ResolvedConfig, manifest: Manifest, building: boolean) =>
   manifest.categories
     .flatMap(category => category.components)
     .filter(component => component.stock && component.path && config.stockStories)
@@ -68,12 +91,12 @@ const stockImports = (config: ResolvedConfig, manifest: Manifest) =>
         config.stockStories?.dir ?? '',
         path.posix.basename(component.path ?? '')
       );
-      return `${JSON.stringify(component.path)}: () => import(${JSON.stringify(fsPath(file))})`;
+      return `${JSON.stringify(component.path)}: () => import(${JSON.stringify(fsPath(file, building))})`;
     })
     .join(',\n  ');
 
 // virtual:stylebook: the project's styles, the manifest, and the loaders
-function moduleCode(config: ResolvedConfig, manifest: Manifest) {
+function moduleCode(config: ResolvedConfig, manifest: Manifest, building: boolean) {
   const families = config.icons.families
     .map(family => `${JSON.stringify(family.id)}: () => import(${JSON.stringify(family.package)})`)
     .join(',\n  ');
@@ -86,7 +109,7 @@ const stories = import.meta.glob(${glob(config.stories, '*.stories.{tsx,jsx,ts,j
 // the package's own stories, for the stock components shown with them: each by the name the
 // manifest gives it
 const stockStories = {
-  ${stockImports(config, manifest)}
+  ${stockImports(config, manifest, building)}
 };
 const patterns = import.meta.glob(${glob(config.patterns, '*.pattern.{tsx,jsx}')});
 const components = ${globOf(componentFiles(manifest))};
@@ -126,14 +149,15 @@ export const Wrapper = setup.Wrapper;
 }
 
 // the standalone page's script: the stylebook's own styles and the one component
-const entryCode = () => `import { createElement } from 'react';
+// basePath is where a static build is served from, when that isn't the root of its site
+const entryCode = (building: boolean, basePath: string) => `import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import ${JSON.stringify(fsPath(STYLES))};
-import { Stylebook } from ${JSON.stringify(fsPath(UI))};
+import ${JSON.stringify(fsPath(STYLES, building))};
+import { Stylebook } from ${JSON.stringify(fsPath(UI, building))};
 import { manifest, loaders, Wrapper } from ${JSON.stringify(MODULE)};
 
 createRoot(document.getElementById('root')).render(
-  createElement(Stylebook, { manifest, loaders, wrapper: Wrapper })
+  createElement(Stylebook, { manifest, loaders, wrapper: Wrapper, basePath: ${JSON.stringify(basePath)} })
 );
 `;
 
@@ -168,6 +192,10 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
   let config: ResolvedConfig;
   let manifest: Manifest | undefined;
   let server: ViteDevServer | undefined;
+  // a build, and the address it is for: '/docs/stylebook' where the site serves it from there
+  let building = false;
+  let basePath = '';
+  const staticPage = () => path.join(config.root, STATIC_PAGE);
   const shim = (file: string) =>
     path.join(SHIMS, FROM_SOURCE ? file : file.replace(/\.tsx?$/, '.js'));
 
@@ -179,7 +207,7 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
 
   return {
     name: 'stylebook',
-    async config(user) {
+    async config(user, { command }) {
       const root = path.resolve(options.root ?? user.root ?? '.');
       config = resolveConfig(root, options.config ?? (await loadConfig(root)));
       // the stories and patterns are where the project's dependencies come in, and nothing
@@ -192,13 +220,15 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
         // and the package's stories, which stand in for the ones the project hasn't written
         ...(config.stockStories ? [`${posix(config.stockStories.dir)}/*.stories.tsx`] : []),
       ];
+      building = command === 'build';
       if (!options.page) return { optimizeDeps: { entries } };
       // the stand-ins take the names before anything else resolves them: where the project
       // has Next installed, Vite would otherwise bundle the real module, which doesn't run
       // outside Next
       // and a Next app's code reads process.env, which Next writes in as it builds: NODE_ENV,
       // and the NEXT_PUBLIC_ variables of the project's .env files. A browser has no process
-      const env = { NODE_ENV: 'development', ...loadEnv('development', root, 'NEXT_PUBLIC_') };
+      const mode = building ? 'production' : 'development';
+      const env = { NODE_ENV: mode, ...loadEnv(mode, root, 'NEXT_PUBLIC_') };
       return {
         define: { 'process.env': JSON.stringify(env) },
         optimizeDeps: { entries, exclude: Object.keys(NEXT_SHIMS) },
@@ -216,6 +246,7 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       order: 'pre',
       async handler(id, importer) {
         if (id === MODULE || id === ENTRY) return resolved(id);
+        if (options.page && path.resolve(id) === staticPage()) return staticPage();
         // one of the package's stories names the project's files by the alias
         // (@/components/ui/button) and its packages by name. Both are the project's to find, so
         // they are resolved as the project would: the alias to its folder, and a package from
@@ -233,10 +264,29 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       },
     },
     async load(id) {
-      if (id === resolved(ENTRY)) return entryCode();
+      if (id === resolved(ENTRY)) return entryCode(building, basePath);
+      if (options.page && id === staticPage()) return pageHtml(config);
       if (id !== resolved(MODULE)) return undefined;
       if (!manifest) await rescan();
-      return moduleCode(config, manifest as Manifest);
+      return moduleCode(config, manifest as Manifest, building);
+    },
+    configResolved(resolvedConfig) {
+      basePath = resolvedConfig.base.replace(/\/+$/, '');
+    },
+    // a static build writes its one page at every address the stylebook has, and as the
+    // host's page for an address it doesn't know
+    writeBundle(output) {
+      if (!options.page || !building || !output.dir || !manifest) return;
+      const built = path.join(output.dir, STATIC_PAGE);
+      if (!fs.existsSync(built)) return;
+      const html = fs.readFileSync(built, 'utf8');
+      for (const route of staticRoutes(manifest)) {
+        const file = path.join(output.dir, route, 'index.html');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, html);
+      }
+      fs.writeFileSync(path.join(output.dir, '404.html'), html);
+      fs.rmSync(built);
     },
     configureServer(dev) {
       server = dev;

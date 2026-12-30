@@ -14,6 +14,7 @@ node_modules
 
 # Build output
 dist
+stylebook-static
 # the repository's README, copied in while the package is packed
 packages/stylebook/README.md
 .next
