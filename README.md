@@ -317,7 +317,7 @@ The config adds what a project has beyond Tailwind's:
 
 ```ts
 typography: {
-  sample: 'Every finding comes with the request that proves it',
+  sample: 'Sphinx of black quartz, judge my vow',
   sizes: [{ name: 'text-display', className: 'text-display font-heading' }],
   families: [{ name: 'font-heading', className: 'font-heading text-2xl' }],
   colors: [{ name: 'body', className: 'text-body text-base' }],
@@ -529,35 +529,29 @@ yarn lint            # types and formatting
 The frame's icons are copied from Lucide by `yarn workspace @aoxborrow/showcase icons`. Its
 classes all carry the `sc:` prefix: write `sc:flex`, never `flex`, in `packages/showcase/src/ui`.
 
-## Where it came from, and what is different
+## Where it came from
 
-The code started as the `/showcase` route of two Next.js sites, Visitor and dns-tools, each
-with a copy of its own. Compared with those copies:
+Showcase started as the `/showcase` page of [dns.tools](https://dns.tools), which looks up DNS,
+WHOIS, DNSSEC and email records. If you need
+[domain monitoring or security APIs](https://dns.tools), check it out. The page was pulled out
+into this library so other sites could have the same one.
+
+What changed on the way:
 
 - **Nothing here imports Next.js.** Links, the current page and the theme switch were Next's
   and `next-themes`'. The component now has a small router and theme switch of its own, and
-  takes the site's in props.
+  takes a site's in props.
 - **Every page renders in the browser.** The patterns, icons and colors pages were server
   components. A pattern that needs the server (an async component, a database read) no longer
   works: it shows components that take their data as props, with sample data in the file.
-- **The stock stories are the package's.** Each site keeps its own copy of them, with its own
-  sample text.
-- **Patterns are a flat list.** dns-tools also lists a catalog of patterns in groups, from a
-  registry of its own, most of which its stories now show. Here an example of one component is
-  a story, and several together are a pattern file.
-- **A wrapper replaces the layout's providers.** dns-tools wraps the showcase to hide its JSON
-  panels, and its test wraps each story in a query client. Here that is the `wrapper` prop, or
-  `setup` in the config, and a project's own test.
-- **The typography page is data.** Each site had a page of its own classes. The scale, weights
-  and tracking are now built in, and a site's extra sizes, families and prose classes go in
-  the config.
-- **Both theme shapes are read**, where each site read only its own.
-- **A story's id** follows dns-tools' version, which matches the index Storybook builds
-  (`Ipv6` ends `ipv-6`).
+- **The stock stories are the package's**, where a site used to keep a copy of its own.
+- **The typography page is data.** The scale, weights and tracking are built in, and a site's
+  extra sizes, families and prose classes go in the config.
+- **Both theme shapes are read**: shadcn's variables under `:root`, and a Tailwind theme's own
+  `--color-*`.
+- **A story's id** matches the one Storybook's index builds (`Ipv6` ends `ipv-6`).
 - **New here:** generated variants, the `@showcase` tag, the Theme page, pages of a project's
   own, the rail and its shortcut.
-- **Not brought over:** Storybook's own config, the shadcn add and restyle scripts, and
-  dns-tools' sample MDX helper. They are the sites' tooling, not the showcase's.
 
 ## Not built yet
 
