@@ -5,6 +5,7 @@ import { CategoryPage } from './CategoryPage.tsx';
 import { ColorsPage } from './ColorsPage.tsx';
 import { ShowcaseProvider, type Loaders } from './context.ts';
 import { cx } from './cx.ts';
+import { CustomPage } from './CustomPage.tsx';
 import { IconsPage } from './IconsPage.tsx';
 import { IndexPage } from './IndexPage.tsx';
 import { buildNav, buildSearch, COMPONENTS, ICONS, PATTERNS, THEME, TYPOGRAPHY } from './nav.ts';
@@ -64,6 +65,10 @@ function page(manifest: Manifest, path: string): { title?: string; content: Reac
         ),
       };
     }
+  }
+  if (section === 'pages') {
+    const custom = manifest.pages.find(candidate => candidate.slug === slug);
+    if (custom) return { title: custom.label, content: <CustomPage page={custom} /> };
   }
   if (section === 'colors') {
     // the colors are on up to three pages, and their own address opens the first

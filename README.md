@@ -36,6 +36,8 @@ demo has no stories of its own: every story it shows is one the package ships
 | [Colors](#colors)         | Tailwind's palettes, the project's own, and the theme's color tokens light and dark                                                   | Tailwind, and the theme's CSS file                                                    |
 | [Theme](#theme)           | The radii, the shadows and the spacing on one page: a small example of each, and every step with what the page works it out to        | The theme's CSS file                                                                  |
 
+A project can add [pages of its own](#pages-of-your-own) to any of them.
+
 Everything shown has its path in the code under it, with a copy button.
 
 ## Getting around
@@ -304,7 +306,8 @@ The demo's two patterns are the boards shadcn/create shows a theme on.
 
 The page sets a line of sample text in each class it names, so a line shows what that class
 does in this project: the type scale (`text-xs` to `text-5xl`), the weights, the families, the
-tracking, and the text colors the theme has tokens for (`text-muted-foreground`).
+tracking, and the text colors the theme has tokens for (`text-muted-foreground`). Before them
+is the project's prose, if it has any.
 
 The config adds what a project has beyond Tailwind's:
 
@@ -319,6 +322,20 @@ typography: {
 
 A class named in the config is in a file of the project, so Tailwind finds it. The built-in
 ones are in `specimens.css`.
+
+**Prose** comes first on the page: one article with every element a prose class styles
+(headings, a lead, lists, code, a quotation, a table), set in each prose class the project has,
+so they can be compared. A project with `@tailwindcss/typography` gets `prose` by itself. Name
+a project's own in the config:
+
+```ts
+typography: {
+  prose: [
+    { name: 'Prose', className: 'site-prose' },
+    { name: 'Prose, small', className: 'site-prose-sm', short: true }, // the article's start only
+  ],
+},
+```
 
 ## Icons
 
@@ -390,6 +407,31 @@ shadcn's stock components use: `rounded-xl` and `shadow-xs` on a card, `rounded-
 The radius and shadow steps are drawn with their classes, which the project's CSS has to hold:
 that is what `specimens.css` is for.
 
+## Pages of your own
+
+For what a site has that no page of the showcase covers (a table of each product's color, a
+voice guide), write a component and list its file in the config:
+
+```ts
+pages: [
+  { label: 'Tools', file: 'app/showcase/ToolColors.tsx', section: 'colors' },
+  { label: 'Voice', file: 'app/showcase/Voice.tsx' },
+],
+```
+
+- **The file's default export is the page**, or the export named as the file is. It draws what
+  it likes, under its name and its file's path.
+- **`section`** puts it at the end of one of the panel's sections: `components`, `patterns`,
+  `typography`, `icons`, `colors` or `theme`. Without one it is under Pages, a last section.
+- **Its address** is `/pages/<its label>`, and the search finds it.
+- **It is no use of a component.** As with a pattern, a component that only a page imports is
+  still an orphan.
+- **In a site with its own loaders**, the `page` loader brings the file:
+
+  ```ts
+  page: file => import(`../${file.slice(14, -4)}.tsx`),
+  ```
+
 ## Config
 
 A project with a `components.json` needs no config. One that keeps its code under `src` is
@@ -410,7 +452,8 @@ const config: ShowcaseConfig = {
   stockStories: true, // use the package's stories where a stock component has none
   icons: { dir: 'components/icons', families: [] },
   colors: { theme: 'app/theme.css', palettes: 'tailwind.colors.js' },
-  typography: { sample: 'Sample text' },
+  typography: { sample: 'Sample text' }, // and sizes, families, colors, prose
+  pages: [], // pages of the project's own
   css: ['app/globals.css'], // standalone: the CSS files to load
   setup: 'showcase.setup.tsx', // standalone: a module that exports Wrapper, for providers
   theme: 'dark', // standalone: the theme a first visit opens in

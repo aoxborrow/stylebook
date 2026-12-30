@@ -1,6 +1,7 @@
 import {
   BookmarkIcon,
   ComponentIcon,
+  FileIcon,
   LayoutGridIcon,
   LayoutTemplateIcon,
   PaletteIcon,
@@ -12,7 +13,8 @@ import {
 // what a thing in the showcase is, by the icon beside its name, on the pages and in the
 // search: a component, one story of it (an example of it in one state, or of one of its
 // parts), its variants as the showcase generates them, a pattern, a section of the typography
-// page, a palette or a color token, a step of another scale of the theme, an icon
+// page, a palette or a color token, a step of another scale of the theme, an icon, a page of
+// the project's own
 export const KIND_ICONS = {
   component: ComponentIcon,
   story: BookmarkIcon,
@@ -22,6 +24,7 @@ export const KIND_ICONS = {
   color: PaletteIcon,
   token: SlidersHorizontalIcon,
   icon: ShapesIcon,
+  page: FileIcon,
 };
 
 export type Kind = keyof typeof KIND_ICONS;

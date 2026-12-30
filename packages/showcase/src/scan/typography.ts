@@ -1,3 +1,4 @@
+import { slug } from '../csf.tsx';
 import type { ColorPage, Manifest, TypeSection, TypeSpecimen } from '../manifest.ts';
 import type { ResolvedConfig } from './config.ts';
 
@@ -99,8 +100,20 @@ export function scanTypography(
     { id: 'tracking', label: 'Tracking', specimens: TRACKING },
     { id: 'text-colors', label: 'Text colors', specimens: textColors },
   ];
+  // two prose classes of one name keep ids of their own
+  const ids = new Set<string>();
+  const prose = (set.prose ?? []).map(({ name, className, short }) => {
+    const base = slug(name) || 'prose';
+    let id = base;
+    for (let n = 2; ids.has(id) || sections.some(section => section.id === id); n++) {
+      id = `${base}-${String(n)}`;
+    }
+    ids.add(id);
+    return { id, label: name, className, short };
+  });
   return {
     sample: set.sample ?? SAMPLE,
+    prose,
     sections: sections.filter(section => section.specimens.length > 0),
   };
 }

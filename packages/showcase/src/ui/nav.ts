@@ -1,5 +1,12 @@
 import { slug } from '../csf.tsx';
-import type { Manifest, ManifestCategory, ManifestComponent, VariantSet } from '../manifest.ts';
+import type {
+  Manifest,
+  ManifestCategory,
+  ManifestComponent,
+  ManifestPage,
+  SectionName,
+  VariantSet,
+} from '../manifest.ts';
 import type { Kind } from './kinds.ts';
 
 // what the showcase's side panel lists and its search looks through, made from the manifest.
@@ -37,6 +44,7 @@ export const TYPOGRAPHY = '/typography';
 export const ICONS = '/icons';
 export const COLORS = '/colors';
 export const THEME = '/theme';
+export const PAGES = '/pages';
 
 export const categoryHref = (category: Pick<ManifestCategory, 'slug'>) =>
   `/components/${category.slug}`;
@@ -51,14 +59,22 @@ export const variantsName = (set: VariantSet) =>
 export const colorPageHref = (page: { slug: string }) => `${COLORS}/${page.slug}`;
 // a scale's place on the theme's page, and a step's
 export const scaleHref = (scale: { slug: string }) => `${THEME}#${scale.slug}`;
+// a page of the project's own
+export const pageHref = (page: Pick<ManifestPage, 'slug'>) => `${PAGES}/${page.slug}`;
 export const iconId = (group: string, name: string) => `icon-${group}-${name.toLowerCase()}`;
 
 const count = (items: unknown[]) => String(items.length);
 
 export function buildNav(manifest: Manifest): NavSection[] {
   const components = manifest.categories.flatMap(category => category.components);
-  const sections: (NavSection | false)[] = [
+  // the project's own pages, each at the end of the section it names
+  const pagesOf = (section: SectionName): NavItem[] =>
+    manifest.pages
+      .filter(page => page.section === section)
+      .map(page => ({ label: page.label, href: pageHref(page) }));
+  const sections: (NavSection & { name: SectionName })[] = [
     {
+      name: 'components',
       label: 'Components',
       href: COMPONENTS,
       note: count(components),
@@ -73,7 +89,8 @@ export function buildNav(manifest: Manifest): NavSection[] {
         })),
       })),
     },
-    manifest.patterns.length > 0 && {
+    {
+      name: 'patterns',
       label: 'Patterns',
       href: PATTERNS,
       note: count(manifest.patterns),
@@ -83,15 +100,17 @@ export function buildNav(manifest: Manifest): NavSection[] {
       })),
     },
     {
+      name: 'typography',
       label: 'Typography',
       href: TYPOGRAPHY,
       closed: true,
-      items: manifest.typography.sections.map(section => ({
+      items: [...manifest.typography.prose, ...manifest.typography.sections].map(section => ({
         label: section.label,
         href: `${TYPOGRAPHY}#${section.id}`,
       })),
     },
     {
+      name: 'icons',
       label: 'Icons',
       href: ICONS,
       closed: true,
@@ -101,7 +120,8 @@ export function buildNav(manifest: Manifest): NavSection[] {
         count: group.icons.length,
       })),
     },
-    manifest.colors.length > 0 && {
+    {
+      name: 'colors',
       label: 'Colors',
       href: COLORS,
       closed: true,
@@ -113,6 +133,7 @@ export function buildNav(manifest: Manifest): NavSection[] {
     },
     // the theme's other scales share a page: each is a few steps and a small example
     {
+      name: 'theme',
       label: 'Theme',
       href: THEME,
       closed: true,
@@ -123,7 +144,28 @@ export function buildNav(manifest: Manifest): NavSection[] {
       })),
     },
   ];
-  return sections.filter(section => section !== false);
+  // a section with nothing of its own is left out, and a page that names it is under Pages
+  const empty = (name: SectionName) =>
+    (name === 'patterns' && manifest.patterns.length === 0) ||
+    (name === 'colors' && manifest.colors.length === 0);
+  const shown = sections.filter(section => !empty(section.name));
+  const loose = manifest.pages.filter(page => page.section === undefined || empty(page.section));
+  return [
+    ...shown.map(({ name, ...section }) => ({
+      ...section,
+      items: [...section.items, ...pagesOf(name)],
+    })),
+    // the rest under a section of their own, whose name opens the first of them
+    ...(loose.length > 0
+      ? [
+          {
+            label: 'Pages',
+            href: pageHref(loose[0]),
+            items: loose.map(page => ({ label: page.label, href: pageHref(page) })),
+          },
+        ]
+      : []),
+  ];
 }
 
 export function buildSearch(manifest: Manifest): SearchEntry[] {
@@ -156,7 +198,7 @@ export function buildSearch(manifest: Manifest): SearchEntry[] {
       href: `${PATTERNS}#${pattern.id}`,
       path: 'Patterns',
     })),
-    ...manifest.typography.sections.map(section => ({
+    ...[...manifest.typography.prose, ...manifest.typography.sections].map(section => ({
       kind: 'type' as const,
       label: section.label,
       href: `${TYPOGRAPHY}#${section.id}`,
@@ -187,5 +229,11 @@ export function buildSearch(manifest: Manifest): SearchEntry[] {
         path: `Icons / ${group.label}`,
       }))
     ),
+    ...manifest.pages.map(page => ({
+      kind: 'page' as const,
+      label: page.label,
+      href: pageHref(page),
+      path: page.file,
+    })),
   ];
 }

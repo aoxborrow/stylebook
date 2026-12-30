@@ -175,6 +175,32 @@ export interface TypeSection {
   specimens: TypeSpecimen[];
 }
 
+// an article of the typography page set in one of the project's prose classes
+export interface TypeProse {
+  id: string;
+  // Prose, small
+  label: string;
+  // the class on the article: prose, site-prose-sm
+  className: string;
+  // the start of the article only, where the class is for short text
+  short?: boolean;
+}
+
+// the sections of the panel
+export type SectionName = 'components' | 'patterns' | 'typography' | 'icons' | 'colors' | 'theme';
+
+// a page of the project's own, which the config lists: a component in a file
+export interface ManifestPage {
+  // its address is /pages/<slug>
+  slug: string;
+  label: string;
+  // the file, from the project's root, whose default export is the page (or the export named
+  // as the file is)
+  file: string;
+  // the section of the panel that lists it. Without one it is under Pages, the last
+  section?: SectionName;
+}
+
 export interface Manifest {
   title: string;
   categories: ManifestCategory[];
@@ -183,5 +209,6 @@ export interface Manifest {
   colors: ColorPage[];
   // the theme's other scales: radius, shadows, spacing
   scales: ThemeScale[];
-  typography: { sample: string; sections: TypeSection[] };
+  typography: { sample: string; prose: TypeProse[]; sections: TypeSection[] };
+  pages: ManifestPage[];
 }

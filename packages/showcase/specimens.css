@@ -18,3 +18,5 @@
 @source inline("text-{foreground,card-foreground,secondary-foreground,accent-foreground,muted-foreground,primary,destructive}");
 @source inline("rounded-{xs,sm,md,lg,xl,2xl,3xl,4xl}");
 @source inline("shadow-{2xs,xs,sm,md,lg,xl,2xl}");
+/* the typography plugin's prose, where the project has it */
+@source inline("prose dark:prose-invert");

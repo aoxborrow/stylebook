@@ -37,11 +37,13 @@ export function projectImports(source: Source, alias: string, aliasDir = ''): st
   });
 }
 
-// a file that is no part of the site: a story, a pattern, a file of the showcase's own
+// a file that is no part of the site: a story, a pattern, a file of the showcase's own, a
+// page the showcase lists
 const isShowcases = (file: string, config: ResolvedConfig) =>
   STORIES_FILE.test(file) ||
   PATTERN_FILE.test(file) ||
-  config.patterns.some(dir => file.startsWith(`${dir}/`));
+  config.patterns.some(dir => file.startsWith(`${dir}/`)) ||
+  config.pages.some(page => page.file === file);
 
 // a component with stories is one the site uses: a file only its own stories, tests and
 // patterns import shouldn't exist. The stock components are exempt, since one can be installed

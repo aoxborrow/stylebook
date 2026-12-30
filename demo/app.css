@@ -10,6 +10,9 @@
 /* the classes the typography page sets its samples in */
 @import '@aoxborrow/showcase/specimens.css';
 
+/* prose, for the typography page's article */
+@plugin '@tailwindcss/typography';
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

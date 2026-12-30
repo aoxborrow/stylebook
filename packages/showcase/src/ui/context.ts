@@ -16,6 +16,8 @@ export interface Loaders {
   // a group of icons, as components by their names: a package's exports, or the project's own
   // icons by their files' names
   icons?: (group: IconGroup) => Promise<Record<string, unknown>>;
+  // the module of a page of the project's own, by its file's path from the project's root
+  page?: (file: string) => Promise<Record<string, unknown>>;
 }
 
 export interface ShowcaseValue {

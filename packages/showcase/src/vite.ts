@@ -87,6 +87,7 @@ const stockStories = {
 const patterns = import.meta.glob(${glob(config.patterns, '*.pattern.{tsx,jsx}')});
 const components = import.meta.glob(${JSON.stringify(componentFiles(manifest))});
 const customIcons = import.meta.glob(${JSON.stringify(`/${config.icons.dir}/*.{tsx,jsx}`)});
+const pages = import.meta.glob(${JSON.stringify(manifest.pages.map(page => `/${page.file}`))});
 const families = {
   ${families}
 };
@@ -113,6 +114,7 @@ export const loaders = {
     );
     return icons;
   },
+  page: file => load(pages, file),
 };
 
 export const Wrapper = setup.Wrapper;
@@ -182,6 +184,7 @@ export function showcase(options: ShowcasePluginOptions = {}): Plugin {
       const entries = [
         ...config.stories.map(dir => `${dir}/**/*.stories.{tsx,jsx,ts,js}`),
         ...config.patterns.map(dir => `${dir}/**/*.pattern.{tsx,jsx}`),
+        ...config.pages.map(page => page.file),
         // and the package's stories, which stand in for the ones the project hasn't written
         ...(config.stockStories ? [`${posix(config.stockStories.dir)}/*.stories.tsx`] : []),
       ];

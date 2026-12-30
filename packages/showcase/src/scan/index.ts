@@ -2,6 +2,7 @@ import type { Manifest } from '../manifest.ts';
 import { scanColors } from './colors.ts';
 import { loadConfig, resolveConfig, type ResolvedConfig, type ShowcaseConfig } from './config.ts';
 import { scanIcons } from './icons.ts';
+import { scanPages } from './pages.ts';
 import { scanScales } from './theme.ts';
 import { scanPatterns } from './patterns.ts';
 import { scanCategories } from './stories.ts';
@@ -32,5 +33,6 @@ export async function scanResolved(config: ResolvedConfig): Promise<Manifest> {
     colors,
     scales: scanScales(config),
     typography: scanTypography(config, colors),
+    pages: scanPages(config),
   };
 }

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { TypeSpecimen } from '../manifest.ts';
+import type { SectionName, TypeSpecimen } from '../manifest.ts';
 
 export interface IconFamily {
   id: string;
@@ -60,7 +60,15 @@ export interface ShowcaseConfig {
     families?: TypeSpecimen[];
     // the text colors, in place of the ones read from the theme's tokens
     colors?: TypeSpecimen[];
+    // the project's prose classes, each shown on the same article: { name: 'Prose, small',
+    // className: 'site-prose-sm', short: true }. short shows the start of the article only.
+    // Default: prose, if the project has @tailwindcss/typography
+    prose?: { name: string; className: string; short?: boolean }[];
   };
+  // pages of the project's own, listed in the panel: a file whose default export is the page
+  // (or the export named as the file is). section puts it in one of the panel's sections
+  // ('colors'), and without one it is under Pages
+  pages?: { label: string; file: string; section?: SectionName }[];
   // the standalone server: the CSS files to load, the project's own styles first
   css?: string[];
   // the standalone server: a module that exports Wrapper, a component around everything shown,
@@ -90,6 +98,7 @@ export interface ResolvedConfig {
   icons: { dir: string; families: IconFamily[] };
   colors: { theme?: string; palettes?: string };
   typography: NonNullable<ShowcaseConfig['typography']>;
+  pages: NonNullable<ShowcaseConfig['pages']>;
   css: string[];
   setup?: string;
   theme: 'light' | 'dark';
@@ -217,7 +226,15 @@ export function resolveConfig(folder: string, config: ShowcaseConfig = {}): Reso
       families: config.icons?.families ?? ('lucide-react' in installed ? [LUCIDE] : []),
     },
     colors: { theme, palettes: config.colors?.palettes },
-    typography: config.typography ?? {},
+    typography: {
+      ...config.typography,
+      prose:
+        config.typography?.prose ??
+        ('@tailwindcss/typography' in installed
+          ? [{ name: 'Prose', className: 'prose dark:prose-invert' }]
+          : []),
+    },
+    pages: config.pages ?? [],
     css: config.css ?? (theme ? [theme] : []),
     setup: config.setup,
     theme: config.theme ?? 'dark',

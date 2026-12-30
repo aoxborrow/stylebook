@@ -9,6 +9,7 @@ import { Link } from './router.tsx';
 const RANK: Record<SearchEntry['kind'], number> = {
   component: 0,
   pattern: 1,
+  page: 1,
   color: 2,
   token: 2,
   type: 3,

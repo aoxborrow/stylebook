@@ -35,8 +35,22 @@ const manifest: Manifest = {
   ],
   typography: {
     sample: 'Sample',
+    prose: [],
     sections: [{ id: 'type-scale', label: 'Type scale', specimens: [] }],
   },
+  pages: [],
+};
+
+const withPages: Manifest = {
+  ...manifest,
+  typography: {
+    ...manifest.typography,
+    prose: [{ id: 'prose', label: 'Prose', className: 'prose' }],
+  },
+  pages: [
+    { slug: 'tools', label: 'Tools', file: 'showcase/ToolColors.tsx', section: 'colors' },
+    { slug: 'voice', label: 'Voice', file: 'showcase/Voice.tsx' },
+  ],
 };
 
 describe('buildNav', () => {
@@ -56,6 +70,49 @@ describe('buildNav', () => {
   test("the theme's scales are places on its one page", () => {
     const theme = buildNav(manifest).find(section => section.label === 'Theme');
     expect(theme?.items).toEqual([{ label: 'Radius', href: '/theme#radius', count: 1 }]);
+  });
+});
+
+describe("the project's own pages", () => {
+  test('one that names a section is listed at the end of it', () => {
+    const colors = buildNav(withPages).find(section => section.label === 'Colors');
+    expect(colors?.items.map(item => [item.label, item.href])).toEqual([
+      ['Tokens', '/colors/tokens'],
+      ['Tools', '/pages/tools'],
+    ]);
+  });
+
+  test('the rest are under Pages, the last section, whose name opens the first', () => {
+    const sections = buildNav(withPages);
+    expect(sections[sections.length - 1]).toEqual({
+      label: 'Pages',
+      href: '/pages/voice',
+      items: [{ label: 'Voice', href: '/pages/voice' }],
+    });
+    expect(buildNav(manifest).map(section => section.label)).not.toContain('Pages');
+  });
+
+  test('one that names a section the project has nothing in is under Pages too', () => {
+    const sections = buildNav({ ...withPages, colors: [] });
+    expect(sections.map(section => section.label)).not.toContain('Colors');
+    expect(sections[sections.length - 1].items.map(item => item.label)).toEqual(['Tools', 'Voice']);
+  });
+
+  test('the search finds them, by the file each is written in', () => {
+    expect(buildSearch(withPages).filter(entry => entry.kind === 'page')).toEqual([
+      { kind: 'page', label: 'Tools', href: '/pages/tools', path: 'showcase/ToolColors.tsx' },
+      { kind: 'page', label: 'Voice', href: '/pages/voice', path: 'showcase/Voice.tsx' },
+    ]);
+  });
+});
+
+describe('the prose classes', () => {
+  test('come first on the typography page', () => {
+    const typography = buildNav(withPages).find(section => section.label === 'Typography');
+    expect(typography?.items).toEqual([
+      { label: 'Prose', href: '/typography#prose' },
+      { label: 'Type scale', href: '/typography#type-scale' },
+    ]);
   });
 });
 

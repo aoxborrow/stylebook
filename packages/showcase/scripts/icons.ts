@@ -14,6 +14,7 @@ const ICONS = [
   'chevron-right',
   'component',
   'copy',
+  'file',
   'layout-grid',
   'layout-template',
   'moon',
