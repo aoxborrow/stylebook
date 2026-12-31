@@ -48,6 +48,19 @@ describe('check', () => {
     fs.rmSync(root, { recursive: true });
   });
 
+  test('a component an Astro page or an MDX page imports is in use', () => {
+    const root = project({
+      'components/Card.tsx': '',
+      'components/Card.stories.tsx': story('Layout/Card'),
+      'components/Note.tsx': '',
+      'components/Note.stories.tsx': story('Layout/Note'),
+      'pages/index.astro': `---\nimport { Card } from '@/components/Card';\n---\n<Card />\n`,
+      'pages/about.mdx': `import { Note } from '@/components/Note';\n\n# About\n\n<Note />\n`,
+    });
+    expect(checkResolved(resolveConfig(root))).toEqual([]);
+    fs.rmSync(root, { recursive: true });
+  });
+
   test('finds each kind of problem', () => {
     const root = project({
       // a stock component with no stories

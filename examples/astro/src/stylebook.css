@@ -1,0 +1,11 @@
+/* what only the stylebook's page loads (stylebook.config.ts names this file): the site's own
+   styles, then the classes its stories and patterns use, which the site's CSS leaves out, and
+   the classes the stylebook's typography page and the package's own stories are set in */
+@import './styles/global.css';
+@import '@aoxborrow/stylebook/specimens.css';
+
+/* prose, for the typography page's article */
+@plugin '@tailwindcss/typography';
+
+@source "./**/*.stories.tsx";
+@source "./patterns";

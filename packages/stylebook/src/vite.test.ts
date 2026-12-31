@@ -1,5 +1,6 @@
 // @vitest-environment node
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
@@ -103,4 +104,52 @@ describe('a static build', () => {
     expect(fs.existsSync(path.join(outDir, STATIC_PAGE))).toBe(false);
     fs.rmSync(outDir, { recursive: true });
   }, 60_000);
+});
+
+describe('the page under a path', () => {
+  // a dev server with a site of its own at the other addresses, as Astro's is
+  async function serve(run: (address: string, entry: () => Promise<string>) => Promise<void>) {
+    const root = path.resolve(import.meta.dirname, '../../../examples/astro');
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [stylebook({ root, page: '/stylebook' })],
+      server: { middlewareMode: true, ws: false },
+      optimizeDeps: { noDiscovery: true },
+    });
+    const listener = http.createServer(server.middlewares);
+    await new Promise<void>(done => listener.listen(0, '127.0.0.1', done));
+    const { port } = listener.address() as { port: number };
+    try {
+      await run(
+        `http://127.0.0.1:${String(port)}`,
+        async () => (await server.transformRequest('virtual:stylebook/entry'))?.code ?? ''
+      );
+    } finally {
+      listener.close();
+      await server.close();
+    }
+  }
+  const page = async (address: string) =>
+    (await fetch(address, { headers: { accept: 'text/html' } })).text();
+  // the stylebook's page, and no other, has the place its component is drawn in
+  const ROOT = '<div id="root"></div>';
+
+  test('is served at the path and under it, with the path as its base', async () => {
+    await serve(async (address, entry) => {
+      for (const at of ['/stylebook', '/stylebook/components/layout', '/stylebook?x=1']) {
+        expect(await page(address + at)).toContain(ROOT);
+      }
+      expect(await entry()).toContain('basePath: "/stylebook"');
+    });
+  });
+
+  test('leaves every other address to the site', async () => {
+    await serve(async address => {
+      for (const at of ['/', '/about', '/stylebooks']) {
+        expect(await page(address + at)).not.toContain(ROOT);
+      }
+    });
+  });
 });

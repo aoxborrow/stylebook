@@ -20,7 +20,8 @@ export interface StylebookConfig {
   title?: string;
   // the folders searched for stories files (<Component>.stories.tsx). Default: components
   stories?: string[];
-  // the folders searched for patterns (<Name>.pattern.tsx). Default: patterns
+  // the folders searched for patterns (<Name>.pattern.tsx). Default: patterns, and the patterns
+  // folder the alias reaches (src/patterns, where '@/*' is './src/*')
   patterns?: string[];
   // the stock components' folder: each needs a stories file, and none counts as an orphan.
   // Default: components.json's ui alias, or components/ui
@@ -148,8 +149,9 @@ function aliasFolder(root: string, alias: string): string {
   try {
     const text = fs
       .readFileSync(path.join(root, 'tsconfig.json'), 'utf8')
-      // a tsconfig may have comments and trailing commas, which JSON doesn't
-      .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+      // a tsconfig may have comments and trailing commas, which JSON doesn't. A string is
+      // kept whole: "**/*", which Astro's own tsconfig includes, is no comment's start
+      .replace(/("(?:[^"\\\n]|\\.)*")|\/\*[\s\S]*?\*\/|\/\/.*$/gm, (_, text?: string) => text ?? '')
       .replace(/,(\s*[}\]])/g, '$1');
     const options = (JSON.parse(text) as { compilerOptions?: Record<string, unknown> })
       .compilerOptions;
@@ -214,7 +216,7 @@ export function resolveConfig(folder: string, config: StylebookConfig = {}): Res
     root,
     title: config.title ?? 'Stylebook',
     stories: config.stories ?? [within('components')],
-    patterns: config.patterns ?? ['patterns'],
+    patterns: config.patterns ?? [...new Set(['patterns', within('patterns')])],
     stock: config.stock ?? within(ui ?? 'components/ui'),
     categories: config.categories ?? [],
     alias,

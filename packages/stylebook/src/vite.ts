@@ -35,9 +35,11 @@ export interface StylebookPluginOptions {
   root?: string;
   // the config, in place of the project's stylebook.config.ts
   config?: StylebookConfig;
-  // serve the stylebook's own page at every address, as the standalone server does. Without
-  // it the plugin only provides virtual:stylebook
-  page?: boolean;
+  // serve the stylebook's own page. true serves it at every address, as the standalone server
+  // does. A path ('/stylebook') serves it at that address and the ones under it, on a dev
+  // server that has a site of its own at the others. Without it the plugin only provides
+  // virtual:stylebook
+  page?: boolean | string;
 }
 
 const posix = (file: string) => file.split(path.sep).join('/');
@@ -195,6 +197,8 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
   // a build, and the address it is for: '/docs/stylebook' where the site serves it from there
   let building = false;
   let basePath = '';
+  // the address the page is served under, where it shares a dev server with a site
+  const under = typeof options.page === 'string' ? options.page.replace(/\/+$/, '') : undefined;
   const staticPage = () => path.join(config.root, STATIC_PAGE);
   const shim = (file: string) =>
     path.join(SHIMS, FROM_SOURCE ? file : file.replace(/\.tsx?$/, '.js'));
@@ -221,7 +225,9 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
         ...(config.stockStories ? [`${posix(config.stockStories.dir)}/*.stories.tsx`] : []),
       ];
       building = command === 'build';
-      if (!options.page) return { optimizeDeps: { entries } };
+      // under a site's own address nothing of the site is changed: the stand-ins below are for
+      // a project whose code only Next.js can run, shown by a server of the stylebook's own
+      if (options.page !== true) return { optimizeDeps: { entries } };
       // the stand-ins take the names before anything else resolves them: where the project
       // has Next installed, Vite would otherwise bundle the real module, which doesn't run
       // outside Next
@@ -271,7 +277,7 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       return moduleCode(config, manifest as Manifest, building);
     },
     configResolved(resolvedConfig) {
-      basePath = resolvedConfig.base.replace(/\/+$/, '');
+      basePath = under ?? resolvedConfig.base.replace(/\/+$/, '');
     },
     // a static build writes its one page at every address the stylebook has, and as the
     // host's page for an address it doesn't know
@@ -314,21 +320,43 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       dev.watcher.on('add', onChange).on('unlink', onChange).on('change', onChange);
 
       if (!options.page) return undefined;
+      const servePage = (
+        request: { url?: string },
+        response: {
+          statusCode: number;
+          setHeader: (name: string, value: string) => void;
+          end: (body: string) => void;
+        },
+        next: (error?: unknown) => void
+      ) => {
+        dev
+          .transformIndexHtml(request.url ?? '/', pageHtml(config))
+          .then(html => {
+            response.statusCode = 200;
+            response.setHeader('Content-Type', 'text/html');
+            response.end(html);
+          })
+          .catch(next);
+      };
+      const wantsPage = (request: { method?: string; headers: { accept?: string } }) =>
+        request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
+      // under a path, before the site's own pages: the site answers every other address,
+      // and would answer these with its 404
+      if (under !== undefined) {
+        dev.middlewares.use((request, response, next) => {
+          const address = (request.url ?? '/').split(/[?#]/)[0];
+          const within = address === under || address.startsWith(`${under}/`);
+          if (!within || !wantsPage(request)) return next();
+          servePage(request, response, next);
+        });
+        return undefined;
+      }
       // after Vite's own middleware, so a module or a file is served first: any other address
       // is a page of the stylebook
       return () => {
         dev.middlewares.use((request, response, next) => {
-          const wantsPage =
-            request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
-          if (!wantsPage) return next();
-          dev
-            .transformIndexHtml(request.url ?? '/', pageHtml(config))
-            .then(html => {
-              response.statusCode = 200;
-              response.setHeader('Content-Type', 'text/html');
-              response.end(html);
-            })
-            .catch(next);
+          if (!wantsPage(request)) return next();
+          servePage(request, response, next);
         });
       };
     },

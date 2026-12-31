@@ -220,10 +220,74 @@ site's route:
   stories and patterns use, with `@import '@aoxborrow/stylebook/specimens.css'` among its other
   imports at the top.
 
+### On an Astro site
+
+`examples/astro` is a static Astro site with React, Tailwind 4 and shadcn's components on Base
+UI. The stylebook is at `/stylebook` under `astro dev`, and `astro build` has none of it.
+
+```bash
+yarn example:astro
+```
+
+```js
+// astro.config.mjs
+import react from '@astrojs/react';
+import stylebook from '@aoxborrow/stylebook/astro';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  integrations: [react(), stylebook()],
+  vite: { plugins: [tailwindcss()] },
+});
+```
+
+The stylebook is no page of the site's. Under `astro dev` the integration adds the stylebook's
+Vite plugin, and the plugin answers for `/stylebook` and every address under it from the site's
+own dev server. So the site's Tailwind, React and import alias are the ones the stories are
+built with, and the page reloads as files change: a component updates in place, and a story or
+a token reloads the page. `stylebook({ path: '/design' })` serves it somewhere else.
+
+- **A build has nothing of it.** Any other command (`build`, `preview`, `sync`) adds nothing: no
+  page, no script, no style.
+- **The package's stories stand in**, loaded from the package as they are. Nothing is copied,
+  unlike on a Next.js route.
+- **It is not an Astro page**, so nothing a layout puts in `<head>` reaches it. It loads the CSS
+  the config names.
+- **The checks read `.astro` and `.mdx` pages**, so a component only an Astro page uses is in
+  use, not an orphan.
+
+Two stylesheets keep the stylebook's classes out of the site's CSS. Tailwind reads every file
+of a project for class names, the stories and patterns too, so the site's stylesheet leaves
+those out, and one that only the stylebook loads takes them in:
+
+```css
+/* src/styles/global.css, the site's */
+@source not "../**/*.stories.tsx";
+@source not "../patterns";
+```
+
+```css
+/* src/stylebook.css, the stylebook's */
+@import './styles/global.css';
+@import '@aoxborrow/stylebook/specimens.css';
+
+@source "./**/*.stories.tsx";
+@source "./patterns";
+```
+
+```ts
+// stylebook.config.ts
+export default { css: ['src/stylebook.css'] };
+```
+
 ### In a Vite app
 
 `stylebook()` from `@aoxborrow/stylebook/vite` provides `virtual:stylebook`, which exports
-`manifest`, `loaders` and `Wrapper`. Mount `<Stylebook>` with them on any route.
+`manifest`, `loaders` and `Wrapper`. Mount `<Stylebook>` with them on any route. Or let the
+plugin serve the stylebook's own page from the app's dev server:
+`stylebook({ page: '/stylebook' })` answers for that address and the ones under it, and
+leaves every other to the app.
 
 ## Stories
 
@@ -537,7 +601,7 @@ import type { StylebookConfig } from '@aoxborrow/stylebook/scan';
 const config: StylebookConfig = {
   title: 'Stylebook', // the name on the rail and the panel
   stories: ['components'], // folders searched for stories files
-  patterns: ['patterns'], // folders searched for patterns
+  patterns: ['patterns'], // folders searched for patterns (and src/patterns under a src alias)
   stock: 'components/ui', // the stock components' folder
   categories: ['Layout', 'Data display'], // the categories listed first, the rest by name
   alias: '@/', // how an import names a file from the project's root
@@ -604,11 +668,13 @@ Three parts, in `packages/stylebook/src`:
 | `packages/stylebook/stories` | The stories the package ships for shadcn's stock components                                            |
 | `demo`                       | A barebones project for the standalone server: stock shadcn and two boards, with no stories of its own |
 | `examples/next`              | The stylebook on a route of a Next.js app                                                              |
+| `examples/astro`             | The stylebook on an Astro site's dev server                                                            |
 | `docs/research.md`           | Similar tools, and the names looked at                                                                 |
 
 ```bash
 yarn standalone      # the demo, from the library's source
 yarn example:next    # build the library, then the Next.js example on http://localhost:6200
+yarn example:astro   # build the library, then the Astro example on http://localhost:6300
 yarn build           # the library, to packages/stylebook/dist
 yarn test            # the library's tests, and every stock story on the demo's components
 yarn check           # the rules, on the demo

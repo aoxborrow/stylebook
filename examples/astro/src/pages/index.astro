@@ -1,0 +1,16 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { PlanCard } from '@/components/PlanCard';
+import { Badge } from '@/components/ui/badge';
+---
+
+<Layout title="Example site">
+  <main class="mx-auto max-w-md p-8">
+    <Badge>Astro</Badge>
+    <h1 class="mt-2 text-2xl font-semibold">Example site</h1>
+    <p class="mt-1 text-sm text-muted-foreground">The site's own page, built as static HTML.</p>
+    <div class="mt-6">
+      <PlanCard client:load name="Team" price="$20" />
+    </div>
+  </main>
+</Layout>

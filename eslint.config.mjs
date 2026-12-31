@@ -15,6 +15,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/.next/**',
+      '**/.astro/**',
       '**/next-env.d.ts',
       '**/stylebook-static/**',
       '.yarn/**',
@@ -22,6 +23,7 @@ export default tseslint.config(
       '.claude/**',
       // stock shadcn components and boards, as their sources wrote them
       'demo/components/ui/**',
+      'examples/astro/src/components/ui/**',
       'demo/patterns/shadcn/**',
       'demo/hooks/**',
       // generated from Lucide (yarn workspace @aoxborrow/stylebook icons)

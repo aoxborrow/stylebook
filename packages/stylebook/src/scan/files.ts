@@ -42,9 +42,19 @@ export interface Source {
   source: string;
 }
 
-// the project's source files. Tests and type declarations are left out: what a test imports
-// says nothing of the site, and its sample text can read as an import
+// a page written in a format of its own, which imports components as a module does: an Astro
+// page in its front matter, an MDX page at its top
+const PAGE_FILE = /\.(astro|mdx)$/;
+
+// the project's source files, and its pages that import them: what the site itself uses is
+// read from these. Tests and type declarations are left out: what a test imports says nothing
+// of the site, and its sample text can read as an import
 export const readSources = (root: string): Source[] =>
   walk(root)
-    .filter(file => SOURCE_FILE.test(file) && !TEST_FILE.test(file) && !/\.d\.[cm]?ts$/.test(file))
+    .filter(
+      file =>
+        (SOURCE_FILE.test(file) || PAGE_FILE.test(file)) &&
+        !TEST_FILE.test(file) &&
+        !/\.d\.[cm]?ts$/.test(file)
+    )
     .map(file => ({ file, source: read(root, file) }));

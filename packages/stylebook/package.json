@@ -56,6 +56,10 @@
       "types": "./dist/next.d.ts",
       "default": "./dist/next.js"
     },
+    "./astro": {
+      "types": "./dist/astro.d.ts",
+      "default": "./dist/astro.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./specimens.css": "./specimens.css",
     "./package.json": "./package.json"

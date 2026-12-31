@@ -3,9 +3,14 @@
 .claude
 dist
 .next
+.astro
 next-env.d.ts
 
 # Stock shadcn components and boards, as their sources wrote them
 demo/components/ui
 demo/patterns/shadcn
+examples/astro/src/components/ui
 examples/next/tsconfig.json
+
+# Astro's own format, which Prettier reads only with a plugin
+*.astro
