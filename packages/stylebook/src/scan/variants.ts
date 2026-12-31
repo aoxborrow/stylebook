@@ -228,12 +228,66 @@ export function readTags(source: string): { title?: string; sample?: string } {
   return { title: tag('stylebook'), sample: tag('sample') };
 }
 
+// where a name used as `<Name.Part>` comes from: the module its import names
+function importedFrom(source: string, name: string): string | undefined {
+  const bound = new RegExp(`(?:\\bas\\s+|[{,]\\s*)${name}\\s*[,}]|\\*\\s+as\\s+${name}\\b`);
+  for (const match of source.matchAll(/^import\s+([^;]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
+    if (bound.test(match[1])) return match[2];
+  }
+  return undefined;
+}
+
+// the packages whose components come in parts that only work inside their root
+const PRIMITIVES = /^(?:@base-ui(?:-components)?\/|@radix-ui\/|radix-ui$)/;
+
+// a hook the file declares that throws: useSidebar, which needs its provider above it
+function throwingHooks(source: string): Set<string> {
+  const starts = [
+    ...source.matchAll(
+      /^(?:export\s+)?(?:function\s+(use[A-Z][\w$]*)|const\s+(use[A-Z][\w$]*)\s*=)/gm
+    ),
+  ];
+  return new Set(
+    starts.flatMap(match => {
+      const close = /\n[})]\)?;?[ \t]*(?=\n|$)/.exec(source.slice(match.index));
+      const text = source.slice(match.index, close ? match.index + close.index : undefined);
+      return /\bthrow\b/.test(text) ? [match[1] ?? match[2]] : [];
+    })
+  );
+}
+
+// whether a component only works with a parent around it, as far as its text says. Drawn by
+// itself it throws, and though the page leaves it off, the error is still reported (React logs
+// it, and Next.js shows it over the page), so its variants are not generated. Two signs:
+//
+//   - it renders a part of a primitive and not the primitive's root: <SelectPrimitive.Trigger>
+//     with no <SelectPrimitive.Root> beside it. A primitive is a name that ends in Primitive,
+//     as shadcn imports them, or one imported from Base UI or Radix
+//   - it calls a hook its own file declares, which throws without its provider: useSidebar()
+export function needsParent(component: Declared, source: string): boolean {
+  const parts = [...component.text.matchAll(/<([A-Z][\w$]*)\.([A-Z][\w$]*)/g)];
+  const lonePart = parts.some(([, name, part]) => {
+    if (part === 'Root' || part === 'Provider') return false;
+    if (parts.some(([, other, root]) => other === name && root === 'Root')) return false;
+    return name.endsWith('Primitive') || PRIMITIVES.test(importedFrom(source, name) ?? '');
+  });
+  if (lonePart) return true;
+  const hooks = throwingHooks(source);
+  return [...component.text.matchAll(/\b(use[A-Z][\w$]*)\s*\(/g)].some(match =>
+    hooks.has(match[1])
+  );
+}
+
 // a file's variant sets: each cva with variants, for each exported component that calls it,
-// then the choices each exported component's own props give that no cva of its has.
-// file is the component's path from the project's root
-export function readVariantSets(source: string, file: string): VariantSet[] {
+// then the choices each exported component's own props give that no cva of its has. A
+// component that needs a parent around it has none, unless all asks for every one (a component
+// listed by a tag in its own file was asked for). file is the component's path from the
+// project's root
+export function readVariantSets(source: string, file: string, all = false): VariantSet[] {
   const exported = exportedNames(source);
-  const components = declaredComponents(source).filter(component => exported.has(component.name));
+  const components = declaredComponents(source).filter(
+    component => exported.has(component.name) && (all || !needsParent(component, source))
+  );
   const { sample } = readTags(source);
   const fromCva = readCva(source).flatMap(cva => {
     const call = new RegExp(`\\b${cva.name.replace(/\$/g, '\\$')}\\s*\\(`);

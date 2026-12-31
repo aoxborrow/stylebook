@@ -7,6 +7,7 @@ import {
   declaredComponents,
   entries,
   exportedNames,
+  needsParent,
   readCva,
   readTags,
   readUnionProps,
@@ -303,5 +304,88 @@ describe('scanComponents', () => {
     expect(off.find(component => component.name === 'Button')?.variants).toEqual([]);
     expect(off).toHaveLength(3);
     fs.rmSync(root, { recursive: true });
+  });
+});
+
+describe('needsParent', () => {
+  const file = `import { Select as SelectPrimitive } from '@base-ui/react/select';
+import { Tabs } from '@base-ui/react/tabs';
+import * as Icons from '@/components/icons';
+
+function useSidebar() {
+  const context = React.useContext(SidebarContext);
+  if (!context) {
+    throw new Error('useSidebar must be used within a SidebarProvider.');
+  }
+  return context;
+}
+
+function useIsMobile() {
+  return React.useSyncExternalStore(subscribe, read);
+}
+
+export function SelectTrigger({ size = 'default' }: { size?: 'sm' | 'default' }) {
+  return <SelectPrimitive.Trigger data-size={size} />;
+}
+
+export function Select({ size = 'default' }: { size?: 'sm' | 'default' }) {
+  return (
+    <SelectPrimitive.Root>
+      <SelectPrimitive.Trigger data-size={size} />
+    </SelectPrimitive.Root>
+  );
+}
+
+export function TabsList({ variant = 'default' }: { variant?: 'default' | 'line' }) {
+  return <Tabs.List data-variant={variant} />;
+}
+
+export function Sidebar({ side = 'left' }: { side?: 'left' | 'right' }) {
+  const { open } = useSidebar();
+  return <div data-side={side} data-open={open} />;
+}
+
+export function Badge({ tone = 'plain' }: { tone?: 'plain' | 'accent' }) {
+  const mobile = useIsMobile();
+  return (
+    <span data-tone={tone} data-mobile={mobile}>
+      <Icons.Check />
+    </span>
+  );
+}
+`;
+  const component = (name: string) => {
+    const found = declaredComponents(file).find(declared => declared.name === name);
+    if (!found) throw new Error(`no ${name}`);
+    return found;
+  };
+
+  test('a part of a primitive without its root needs a parent', () => {
+    expect(needsParent(component('SelectTrigger'), file)).toBe(true);
+    expect(needsParent(component('Select'), file)).toBe(false);
+  });
+
+  test('a primitive is known by its name, or by the package it is imported from', () => {
+    expect(needsParent(component('TabsList'), file)).toBe(true);
+  });
+
+  test("a component that calls the file's own throwing hook needs a parent", () => {
+    expect(needsParent(component('Sidebar'), file)).toBe(true);
+  });
+
+  test("a part of the project's own, and a hook that doesn't throw, need none", () => {
+    expect(needsParent(component('Badge'), file)).toBe(false);
+  });
+
+  test('its variants are not generated, unless every one is asked for', () => {
+    const names = (sets: { component: string }[]) => sets.map(set => set.component);
+    expect(names(readVariantSets(file, 'components/ui.tsx'))).toEqual(['Select', 'Badge']);
+    expect(names(readVariantSets(file, 'components/ui.tsx', true))).toEqual([
+      'SelectTrigger',
+      'Select',
+      'TabsList',
+      'Sidebar',
+      'Badge',
+    ]);
   });
 });

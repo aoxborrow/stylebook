@@ -104,7 +104,7 @@ export function readComponent(
 export function readTagged(file: string, source: string): ManifestComponent | undefined {
   const { title: tagged, sample } = readTags(source);
   if (tagged === undefined) return undefined;
-  const sets = readVariantSets(source, file);
+  const sets = readVariantSets(source, file, true);
   const exported = exportedNames(source);
   const main =
     sets[0]?.component ??

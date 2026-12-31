@@ -420,8 +420,11 @@ export function Shell({
         />
         <div
           ref={list}
-          // the sections sit close, and an open one's list keeps the next heading off its last row
-          className={cx('sc:min-h-0 sc:flex-1 sc:space-y-1.5 sc:overflow-y-auto sc:p-2 sc:pb-8')}
+          // the sections sit close, and an open one's list keeps the next heading off its last
+          // row. There is room under the last list, so what is opened down there stays clear of
+          // the window's corner, where a site's own tools sit (Next.js's badge), and isn't
+          // pressed at the window's edge
+          className={cx('sc:min-h-0 sc:flex-1 sc:space-y-1.5 sc:overflow-y-auto sc:p-2 sc:pb-28')}
         >
           {query.trim() !== '' && <SearchResultList found={found} query={query} active={active} />}
           {query.trim() === '' &&

@@ -355,11 +355,18 @@ followed.
   The tag is a title, as a stories file would give it. With no slash it is the category, and
   the component names it. A tagged component with no `cva` is drawn once.
 
-- **A generated story that can't be drawn is left off the page.** A part that needs its parent
-  around it throws, and one placed against its parent draws nothing. A component listed by a
-  tag shows its error, since its file asked. In the demo 28 of the 38 sets draw: 17 of the 20
-  from a `cva`, and 11 of the 18 from props. The rest are parts such as `SheetContent` and
+- **A component that needs a parent around it has no generated story.** The scanner reads two
+  signs from its text. It renders a part of a primitive without the primitive's root:
+  `<SelectPrimitive.Trigger>`, where a primitive is a name that ends in `Primitive`, as shadcn
+  imports them, or one imported from Base UI or Radix. Or it calls a hook its own file declares
+  that throws without its provider: `useSidebar()`. Drawn by itself such a component throws,
+  and though the page leaves it off, React still reports the error and Next.js shows it over
+  the page. In the demo this leaves out nine, such as `SelectTrigger`, `SheetContent` and
   `DropdownMenuItem`.
+- **A generated story that still can't be drawn is left off the page**: one that throws for
+  another reason, or one placed against its parent that draws nothing. A component listed by a
+  tag is always tried and shows its error, since its file asked. In the demo 28 of the 29 sets
+  draw: 18 from a `cva`, and 11 from props.
 - **To turn them off**, set `variants: false` in the config, or `parameters: { variants: false }`
   in one stories file's default export.
 
