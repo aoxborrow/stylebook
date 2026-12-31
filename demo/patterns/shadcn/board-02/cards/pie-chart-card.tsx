@@ -1,6 +1,6 @@
 'use client';
 
-import { Label, Pie, PieChart } from 'recharts';
+import { Label, Pie, PieChart, usePlotArea } from 'recharts';
 
 import { Badge } from '@/components/ui/badge';
 import {
@@ -51,8 +51,30 @@ const pieChartConfig = {
   },
 } satisfies ChartConfig;
 
+const totalVisitors = pieChartData.reduce((sum, item) => sum + item.visitors, 0);
+
+// the total in the middle of the donut. It is placed by the plot area, where the pie is drawn,
+// and not by the viewBox recharts hands a pie's label, which is not the same place in every
+// version: in 3.8 its cy is the middle of the whole chart, legend included (14px lower here),
+// and in 3.11 it is the pie's own middle
+function VisitorsTotal() {
+  const plot = usePlotArea();
+  if (!plot) return null;
+  const cx = plot.x + plot.width / 2;
+  const cy = plot.y + plot.height / 2;
+  return (
+    <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fill="red">
+      <tspan x={cx} y={cy - 2} className="fill-foreground text-2xl font-bold">
+        {totalVisitors.toLocaleString()}
+      </tspan>
+      <tspan x={cx} y={cy + 18} className="fill-muted-foreground text-xs">
+        Visitors
+      </tspan>
+    </text>
+  );
+}
+
 export function PieChartCard() {
-  const totalVisitors = pieChartData.reduce((sum, item) => sum + item.visitors, 0);
   const topBrowser = pieChartData.reduce((max, item) =>
     item.visitors > max.visitors ? item : max
   );
@@ -83,40 +105,13 @@ export function PieChartCard() {
               innerRadius={50}
               strokeWidth={5}
             >
-              <Label
-                content={({ viewBox }) => {
-                  if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
-                    return (
-                      <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                        fill="red"
-                      >
-                        <tspan
-                          x={viewBox.cx}
-                          y={viewBox.cy - 16}
-                          className="fill-foreground text-2xl font-bold"
-                        >
-                          {totalVisitors.toLocaleString()}
-                        </tspan>
-                        <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 4}
-                          className="fill-muted-foreground text-xs"
-                        >
-                          Visitors
-                        </tspan>
-                      </text>
-                    );
-                  }
-                }}
-              />
+              <Label content={VisitorsTotal} />
             </Pie>
+            {/* the class is on the legend's content, which is what it styles. recharts hands a
+                legend's props to its content, but its types (as of 3.11) take no className on the
+                legend itself */}
             <ChartLegend
-              content={<ChartLegendContent nameKey="browser" />}
-              className="translate-y-2"
+              content={<ChartLegendContent nameKey="browser" className="translate-y-2" />}
             />
           </PieChart>
         </ChartContainer>
