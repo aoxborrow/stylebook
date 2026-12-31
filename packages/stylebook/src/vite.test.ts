@@ -43,6 +43,27 @@ describe('virtual:stylebook', () => {
   });
 });
 
+describe('the dependencies Vite bundles at the start', () => {
+  test('are found from the stock stories the project can load, and no others', async () => {
+    // the Astro example has nine of the stock components
+    const root = path.resolve(import.meta.dirname, '../../../examples/astro');
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [stylebook({ root })],
+      server: { middlewareMode: true, ws: false },
+      optimizeDeps: { noDiscovery: true },
+    });
+    const entries = [server.config.optimizeDeps.entries ?? []].flat();
+    await server.close();
+    const stock = entries.filter(entry => entry.includes('stories/base/'));
+    expect(stock).toHaveLength(9);
+    expect(stock.some(entry => entry.endsWith('stories/base/button.stories.tsx'))).toBe(true);
+    expect(stock.some(entry => entry.endsWith('stories/base/chart.stories.tsx'))).toBe(false);
+  });
+});
+
 describe('a static build', () => {
   const example = path.resolve(import.meta.dirname, '../../../examples/next');
 

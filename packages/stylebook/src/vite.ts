@@ -83,18 +83,24 @@ const componentFiles = (manifest: Manifest) => [
   ),
 ];
 
-// an import of each of the package's stories the manifest uses, by the file's place on disk
-const stockImports = (config: ResolvedConfig, manifest: Manifest, building: boolean) =>
+// the package's stories the manifest uses, each by the name the manifest gives it and its place
+// on disk: the ones for stock components the project has and has written no stories for
+const stockFiles = (config: ResolvedConfig, manifest: Manifest) =>
   manifest.categories
     .flatMap(category => category.components)
     .filter(component => component.stock && component.path && config.stockStories)
-    .map(component => {
-      const file = path.join(
-        config.stockStories?.dir ?? '',
-        path.posix.basename(component.path ?? '')
-      );
-      return `${JSON.stringify(component.path)}: () => import(${JSON.stringify(fsPath(file, building))})`;
-    })
+    .map(component => ({
+      name: component.path ?? '',
+      file: path.join(config.stockStories?.dir ?? '', path.posix.basename(component.path ?? '')),
+    }));
+
+// an import of each of them
+const stockImports = (config: ResolvedConfig, manifest: Manifest, building: boolean) =>
+  stockFiles(config, manifest)
+    .map(
+      ({ name, file }) =>
+        `${JSON.stringify(name)}: () => import(${JSON.stringify(fsPath(file, building))})`
+    )
     .join(',\n  ');
 
 // virtual:stylebook: the project's styles, the manifest, and the loaders
@@ -217,12 +223,15 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       // the stories and patterns are where the project's dependencies come in, and nothing
       // names them until a page asks: point Vite at them, so it bundles the dependencies once
       // at the start and not again each time a page finds a new one
+      await rescan();
       const entries = [
         ...config.stories.map(dir => `${dir}/**/*.stories.{tsx,jsx,ts,js}`),
         ...config.patterns.map(dir => `${dir}/**/*.pattern.{tsx,jsx}`),
         ...config.pages.map(page => page.file),
-        // and the package's stories, which stand in for the ones the project hasn't written
-        ...(config.stockStories ? [`${posix(config.stockStories.dir)}/*.stories.tsx`] : []),
+        // and the package's stories that stand in for the ones the project hasn't written.
+        // Only those: the rest import components the project doesn't have, and one import
+        // Vite can't follow stops it bundling any dependency at the start
+        ...(manifest ? stockFiles(config, manifest).map(({ file }) => posix(file)) : []),
       ];
       building = command === 'build';
       // under a site's own address nothing of the site is changed: the stand-ins below are for
