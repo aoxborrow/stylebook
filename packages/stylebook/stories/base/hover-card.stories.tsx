@@ -20,6 +20,7 @@ const profile = (
 // the card opens when the pointer rests on its trigger, a link unless the caller renders
 // another element. side and align are props of the content, so the content is the component
 // the controls edit
+/** A card that appears while the pointer rests on a link. */
 const meta = {
   title: 'Overlays/Hover card',
   component: HoverCardContent,

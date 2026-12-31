@@ -14,6 +14,7 @@ const SIZES = ['default', 'sm'] as const;
 
 const DOMAINS = ['www.example.com', 'api.example.com'];
 
+/** A bordered surface that groups content, with a header and a footer. */
 const meta = {
   title: 'Layout/Card',
   component: Card,

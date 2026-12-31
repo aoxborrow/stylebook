@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
+/** A box to tick, for a choice that is on or off. */
 const meta = {
   title: 'Actions and forms/Checkbox',
   component: Checkbox,

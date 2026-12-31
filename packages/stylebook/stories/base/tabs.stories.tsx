@@ -38,6 +38,7 @@ const panels = TABS.map(tab => (
 ));
 
 // the variant is a prop of the list, so the list is the component the controls edit
+/** Panels of content that share one place, switched by a row of tabs. */
 const meta = {
   title: 'Navigation/Tabs',
   component: TabsList,

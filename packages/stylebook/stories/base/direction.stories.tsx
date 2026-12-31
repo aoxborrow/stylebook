@@ -12,6 +12,7 @@ function Reading() {
 
 // the provider tells the components inside it which way the text runs, and draws nothing. The
 // dir attribute is the caller's to set, so the slider's wrapper has it
+/** Sets whether the components inside it read left to right or right to left. */
 const meta = {
   title: 'Layout/Direction',
   component: DirectionProvider,

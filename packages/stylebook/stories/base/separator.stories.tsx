@@ -7,6 +7,7 @@ const ORIENTATIONS = ['horizontal', 'vertical'] as const;
 // which this demo does not define, so a caller sets it without the variant (as these stories do)
 const THICKNESS = { horizontal: 'h-px w-full', vertical: 'w-px self-stretch' };
 
+/** A thin line that divides content. */
 const meta = {
   title: 'Layout/Separator',
   component: Separator,

@@ -6,6 +6,7 @@ import { CHROME_FONT, ItemCaption, NameCaption, PageTitle } from './Caption.tsx'
 import { useLoaded, useScrollToHash, useStylebook, type Loaded } from './context.ts';
 import { CopyPath } from './CopyPath.tsx';
 import { cx } from './cx.ts';
+import { Description } from './Description.tsx';
 import { KIND_ICONS } from './kinds.ts';
 import { categoryHref, variantsId } from './nav.ts';
 import { Link } from './router.tsx';
@@ -87,6 +88,9 @@ function ComponentRow({
     >
       <div>
         <NameCaption icon={KIND_ICONS.component}>{component.name}</NameCaption>
+        {component.description && (
+          <Description text={component.description} className={cx('sc:mt-1')} />
+        )}
         <CopyPath path={component.file} wrap className={cx('sc:mt-1')} />
       </div>
       <div className={cx('sc:flex sc:min-w-0 sc:flex-wrap sc:items-start sc:gap-x-8 sc:gap-y-6')}>

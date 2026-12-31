@@ -62,6 +62,7 @@ const shareMenu = (
 );
 
 // a row of menus: once one is open, the pointer or the arrow keys move to the next
+/** A row of menus, as at the top of a desktop app. */
 const meta = {
   title: 'Navigation/Menubar',
   component: Menubar,

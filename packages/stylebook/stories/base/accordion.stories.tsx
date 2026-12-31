@@ -24,6 +24,7 @@ const FAQS = [
   },
 ];
 
+/** Stacked headings that each open a section of content. */
 const meta = {
   title: 'Layout/Accordion',
   component: Accordion,

@@ -18,6 +18,7 @@ const ALIGNS = ['start', 'end'] as const;
 // along a column, so every story stands in one
 const ROW = 'flex w-80 flex-col';
 
+/** The frame around a message's text in a conversation. */
 const meta = {
   title: 'Conversation/Bubble',
   component: Bubble,

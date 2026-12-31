@@ -20,6 +20,7 @@ const FILE_DETAILS = [
 ];
 
 // side and align are props of the content, so the content is the component the controls edit
+/** A floating panel anchored to the control that opens it. */
 const meta = {
   title: 'Overlays/Popover',
   component: PopoverContent,

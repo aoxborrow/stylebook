@@ -33,6 +33,7 @@ const ORDERS = `order,date,customer,email,items,total,status
 1051,2026-12-17,Lucas Miller,lucas.miller@example.com,Cable tray,18.50,pending`;
 
 // the area takes its size from its className and scrolls what does not fit
+/** A scrolling region with scrollbars in the theme's style. */
 const meta = {
   title: 'Layout/Scroll area',
   component: ScrollArea,

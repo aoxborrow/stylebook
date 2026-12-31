@@ -143,6 +143,7 @@ function Streamed(props: React.ComponentProps<typeof CodeBlock>) {
   );
 }
 
+/** Code set in monospace, with optional line numbers, a header and a copy button. */
 const meta = {
   title: 'Data display/Code block',
   component: CodeBlock,

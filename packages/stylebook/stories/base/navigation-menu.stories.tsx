@@ -86,6 +86,7 @@ const items = (
 );
 
 // a panel opens under a trigger on hover or a press, and one popup moves between the panels
+/** A site's main links, some opening a panel of more links. */
 const meta = {
   title: 'Navigation/Navigation menu',
   component: NavigationMenu,

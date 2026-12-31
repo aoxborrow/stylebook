@@ -36,6 +36,7 @@ const SCHEDULES = [
 ];
 
 // side and align are props of the content, so the content is the component the controls edit
+/** A menu opened from a button. */
 const meta = {
   title: 'Overlays/Dropdown menu',
   component: DropdownMenuContent,

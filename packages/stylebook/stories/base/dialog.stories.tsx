@@ -19,6 +19,7 @@ const INVOICE = [
 ];
 
 // showCloseButton is a prop of the content, so the content is the component the controls edit
+/** A window over the page that holds a task until it is closed. */
 const meta = {
   title: 'Overlays/Dialog',
   component: DialogContent,

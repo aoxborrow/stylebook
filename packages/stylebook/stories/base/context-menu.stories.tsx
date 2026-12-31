@@ -42,6 +42,7 @@ const area = (text: string) => (
 
 // the menu opens at the pointer. side and align are props of the content, so the content is
 // the component the controls edit
+/** A menu opened by a right click. */
 const meta = {
   title: 'Overlays/Context menu',
   component: ContextMenuContent,

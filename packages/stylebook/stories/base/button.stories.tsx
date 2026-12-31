@@ -6,6 +6,7 @@ const VARIANTS = ['default', 'outline', 'secondary', 'ghost', 'destructive', 'li
 const SIZES = ['xs', 'sm', 'default', 'lg'] as const;
 const ICON_SIZES = ['icon-xs', 'icon-sm', 'icon', 'icon-lg'] as const;
 
+/** Something to press, in several weights and sizes. */
 const meta = {
   title: 'Actions and forms/Button',
   component: Button,

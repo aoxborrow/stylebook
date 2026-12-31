@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress';
 
+/** A bar showing how much of a task is done. */
 const meta = {
   title: 'Feedback/Progress',
   component: Progress,

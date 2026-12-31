@@ -1,7 +1,7 @@
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 
-// a pattern: the components in use together, with any markup around them
+// a team's settings, on two cards: the components in use together, with any markup around them
 export default function Settings() {
   return (
     <div className="grid max-w-3xl gap-4 sm:grid-cols-2">

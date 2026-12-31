@@ -54,6 +54,7 @@ notes/budget.md
 notes/hiring.md
 notes/roadmap.md`;
 
+/** The steps an assistant took, listed in order with their status. */
 const meta = {
   title: 'Conversation/Trace',
   component: Trace,

@@ -20,6 +20,7 @@ const slide = (page: string, index: number) => (
 );
 
 // the buttons sit outside the slides, so each story leaves a margin for them
+/** Slides shown a few at a time, moved with arrows or a swipe. */
 const meta = {
   title: 'Data display/Carousel',
   component: Carousel,

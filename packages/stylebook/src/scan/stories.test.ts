@@ -230,3 +230,39 @@ describe('the stories the package ships', () => {
     fs.rmSync(root, { recursive: true });
   });
 });
+
+describe("a component's description", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'described-'));
+  fs.mkdirSync(path.join(root, 'components'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, 'components/Card.tsx'),
+    '/** A bordered surface. */\nexport function Card() {}\n'
+  );
+  afterAll(() => fs.rmSync(root, { recursive: true }));
+  const stories = (meta: string) =>
+    `const meta = {\n  title: 'Layout/Card',\n  component: Card,${meta}\n};\nexport default meta;\nexport const Default = {};\n`;
+
+  test("is what the stories file gives Storybook's docs", () => {
+    expect(
+      readComponent(
+        root,
+        'components/Card.stories.tsx',
+        stories(`\n  parameters: { docs: { description: { component: 'Groups content.' } } },`)
+      ).description
+    ).toBe('Groups content.');
+  });
+
+  test('or else the doc comment above the component, in its own file', () => {
+    expect(readComponent(root, 'components/Card.stories.tsx', stories('')).description).toBe(
+      'A bordered surface.'
+    );
+  });
+
+  test('and is left off where nothing says it', () => {
+    fs.writeFileSync(path.join(root, 'components/Row.tsx'), 'export function Row() {}\n');
+    expect(
+      'description' in
+        readComponent(root, 'components/Row.stories.tsx', stories('').replaceAll('Card', 'Row'))
+    ).toBe(false);
+  });
+});

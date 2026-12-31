@@ -2,7 +2,8 @@ import path from 'node:path';
 import { slug, storyNameFromExport } from '../csf.tsx';
 import type { ManifestPattern } from '../manifest.ts';
 import type { ResolvedConfig } from './config.ts';
-import { PATTERN_FILE, walk } from './files.ts';
+import { patternDescription } from './describe.ts';
+import { PATTERN_FILE, read, walk } from './files.ts';
 
 // a pattern is a file, anywhere under a patterns folder, named <Name>.pattern.tsx, whose
 // default export is the component. The stylebook finds them on disk, so a new one shows up by
@@ -25,5 +26,11 @@ export function patternsFrom(files: string[]): ManifestPattern[] {
     });
 }
 
+// each with what its file says of it, in a comment
 export const scanPatterns = (config: ResolvedConfig): ManifestPattern[] =>
-  patternsFrom([...new Set(config.patterns.flatMap(dir => walk(config.root, dir)))]);
+  patternsFrom([...new Set(config.patterns.flatMap(dir => walk(config.root, dir)))]).map(
+    pattern => {
+      const description = patternDescription(read(config.root, pattern.file), pattern.name);
+      return { ...pattern, ...(description && { description }) };
+    }
+  );

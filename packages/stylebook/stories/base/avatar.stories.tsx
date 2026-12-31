@@ -15,6 +15,7 @@ const SIZES = ['sm', 'default', 'lg'] as const;
 const PICTURE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%233c7eb7'/%3E%3Ccircle cx='4' cy='3' r='1.5' fill='white'/%3E%3Cpath d='M1 8a3 3 0 0 1 6 0' fill='white'/%3E%3C/svg%3E";
 
+/** A person's picture, or their initials where there is none. */
 const meta = {
   title: 'Data display/Avatar',
   component: Avatar,

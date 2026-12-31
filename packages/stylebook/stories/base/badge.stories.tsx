@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 
 const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const;
 
+/** A small label for a status, a count or a category. */
 const meta = {
   title: 'Data display/Badge',
   component: Badge,

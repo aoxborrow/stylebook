@@ -25,6 +25,7 @@ function Code({ value: start = '', ...props }: React.ComponentProps<typeof Input
 }
 
 // maxLength is the length of the code, and the slots drawn (the children) must add up to it
+/** Separate boxes for the digits of a one-time code. */
 const meta = {
   title: 'Actions and forms/Input OTP',
   component: InputOTP,

@@ -52,6 +52,10 @@
       "types": "./dist/vite.d.ts",
       "default": "./dist/vite.js"
     },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "default": "./dist/next.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./specimens.css": "./specimens.css",
     "./package.json": "./package.json"

@@ -53,6 +53,7 @@ const typeButtons = (toasterId?: string) => (
 
 // every story has its own host, named by id, and its toasts name that host: several hosts on
 // one page would otherwise each show every toast
+/** Short messages that appear at an edge of the screen and leave by themselves. */
 const meta = {
   title: 'Feedback/Sonner',
   component: Toaster,

@@ -32,6 +32,7 @@ const SETTINGS = [
   },
 ];
 
+/** A row with media, a title, a description and actions. */
 const meta = {
   title: 'Data display/Item',
   component: Item,

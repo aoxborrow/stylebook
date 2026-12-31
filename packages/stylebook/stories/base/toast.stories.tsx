@@ -45,6 +45,7 @@ const typeButtons = TYPES.map(type => ({
 }));
 
 // timeout is how long a toast stays, in milliseconds, and limit is how many show at once
+/** A short message that appears at an edge of the screen and leaves by itself. */
 const meta = {
   title: 'Feedback/Toast',
   component: Toaster,

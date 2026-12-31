@@ -18,6 +18,7 @@ function LabelledInput({ disabled = false, ...props }: LabelProps & { disabled?:
   );
 }
 
+/** The name of a form control. */
 const meta = {
   title: 'Actions and forms/Label',
   component: Label,

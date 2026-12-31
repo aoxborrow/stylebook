@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
 
+/** Buttons joined into one control. */
 const meta = {
   title: 'Actions and forms/Button group',
   component: ButtonGroup,

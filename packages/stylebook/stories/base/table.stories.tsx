@@ -45,6 +45,7 @@ const rows = (selected?: string) =>
     </TableRow>
   ));
 
+/** Rows and columns of data under headers. */
 const meta = {
   title: 'Data display/Table',
   component: Table,

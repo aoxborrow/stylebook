@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Skeleton } from '@/components/ui/skeleton';
 
+/** A gray placeholder in the shape of content that is still loading. */
 const meta = {
   title: 'Feedback/Skeleton',
   component: Skeleton,

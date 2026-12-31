@@ -81,6 +81,7 @@ const scopeChoices = (
   </>
 );
 
+/** A set of questions asked one at a time, each with choices to pick from. */
 const meta = {
   title: 'Conversation/Questionnaire',
   component: Questionnaire,

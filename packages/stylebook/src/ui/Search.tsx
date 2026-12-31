@@ -28,25 +28,38 @@ export interface SearchResults {
 }
 
 // the entries whose name has the query in it, then the ones whose path does (a category, a
-// component), each group by kind and then by how early the match is
+// component), then the ones whose description does, each group by kind and then by how early
+// the match is
 export function search(entries: SearchEntry[], query: string): SearchResults {
   const needle = query.trim().toLowerCase();
   if (!needle) return { results: [], total: 0 };
   const matches = entries
-    .map(entry => {
-      const inLabel = entry.label.toLowerCase().indexOf(needle);
-      const inPath = inLabel === -1 ? entry.path.toLowerCase().indexOf(needle) : -1;
-      return { entry, inLabel, inPath };
+    .flatMap(entry => {
+      const at = [entry.label, entry.path, entry.text ?? ''].map(text =>
+        text.toLowerCase().indexOf(needle)
+      );
+      const tier = at.findIndex(index => index !== -1);
+      return tier === -1 ? [] : [{ entry, tier, at: at[tier] }];
     })
-    .filter(match => match.inLabel !== -1 || match.inPath !== -1)
     .sort(
       (a, b) =>
-        Number(a.inLabel === -1) - Number(b.inLabel === -1) ||
+        Number(a.tier > 0) - Number(b.tier > 0) ||
+        Number(a.tier > 1) - Number(b.tier > 1) ||
         RANK[a.entry.kind] - RANK[b.entry.kind] ||
-        Math.max(a.inLabel, a.inPath) - Math.max(b.inLabel, b.inPath) ||
+        a.at - b.at ||
         a.entry.label.localeCompare(b.entry.label)
     );
   return { results: matches.slice(0, LIMIT).map(match => match.entry), total: matches.length };
+}
+
+// what a result shows under its name: where it is, or the part of its description that
+// matched where neither its name nor its place did
+function under(entry: SearchEntry, query: string): string {
+  const needle = query.trim().toLowerCase();
+  const has = (text: string) => text.toLowerCase().includes(needle);
+  if (!entry.text || has(entry.label) || has(entry.path) || !has(entry.text)) return entry.path;
+  const from = Math.max(0, entry.text.toLowerCase().indexOf(needle) - 16);
+  return `${from > 0 ? '…' : ''}${entry.text.slice(from)}`;
 }
 
 // the text with the part that matched set apart
@@ -130,7 +143,7 @@ export function SearchInput({
 }
 
 // what the search found, in place of the panel's lists while there is a query: each result's
-// name with the match set apart, and under it where it is
+// name with the match set apart, and under it where it is, or what its description says
 export function SearchResultList({
   found,
   query,
@@ -175,7 +188,7 @@ export function SearchResultList({
                       'sc:block sc:truncate sc:text-[11px] sc:text-neutral-400 sc:dark:text-neutral-500'
                     )}
                   >
-                    <Marked text={entry.path} query={query} />
+                    <Marked text={under(entry, query)} query={query} />
                   </span>
                 </span>
               </Link>

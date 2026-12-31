@@ -5,6 +5,7 @@ import { Toggle } from '@/components/ui/toggle';
 const VARIANTS = ['default', 'outline'] as const;
 const SIZES = ['sm', 'default', 'lg'] as const;
 
+/** A button that stays pressed while it is on. */
 const meta = {
   title: 'Actions and forms/Toggle',
   component: Toggle,

@@ -4,6 +4,8 @@ import { Button } from '@/components/Button';
 const meta = {
   title: 'Actions and forms/Button',
   component: Button,
+  // what the stylebook shows under the component's name, and Storybook in its docs
+  parameters: { docs: { description: { component: 'Something to press, filled or outlined.' } } },
   args: { children: 'Save' },
 } satisfies Meta<typeof Button>;
 

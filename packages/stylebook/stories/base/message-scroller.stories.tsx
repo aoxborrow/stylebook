@@ -126,6 +126,7 @@ function JumpToFlight() {
   );
 }
 
+/** A scrolling list of messages that keeps its place as new ones arrive. */
 const meta = {
   title: 'Conversation/Message scroller',
   component: MessageScroller,

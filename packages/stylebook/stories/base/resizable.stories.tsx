@@ -9,6 +9,7 @@ const pane = (text: string) => (
 
 // a group fills its parent, so each story gives it a box. A size is a share of the group
 // ("35%"); a bare number would be pixels
+/** Panels side by side with handles to drag between them. */
 const meta = {
   title: 'Layout/Resizable',
   component: ResizablePanelGroup,

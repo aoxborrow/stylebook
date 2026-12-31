@@ -15,6 +15,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 // side and showCloseButton are props of the content, so the content is the component the
 // controls edit
+/** A panel that slides in from an edge of the screen, over the page. */
 const meta = {
   title: 'Overlays/Sheet',
   component: SheetContent,

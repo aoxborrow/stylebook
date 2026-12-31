@@ -8,6 +8,7 @@ const CHOICES = [
   { value: 'every', label: 'Every new message' },
 ];
 
+/** A set of options where only one can be chosen. */
 const meta = {
   title: 'Actions and forms/Radio group',
   component: RadioGroup,

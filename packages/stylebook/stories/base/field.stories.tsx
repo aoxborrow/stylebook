@@ -67,6 +67,7 @@ function ChoiceField({
   );
 }
 
+/** A form control with its label, its description and its error. */
 const meta = {
   title: 'Actions and forms/Field',
   component: Field,

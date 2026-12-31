@@ -43,6 +43,7 @@ const remove = (name: string) => (
   </AttachmentActions>
 );
 
+/** A file or an image attached to a message, with its name and details. */
 const meta = {
   title: 'Conversation/Attachment',
   component: Attachment,

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { CommandIcon } from 'lucide-react';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 
+/** A key or a keyboard shortcut, drawn as keys. */
 const meta = {
   title: 'Data display/Kbd',
   component: Kbd,

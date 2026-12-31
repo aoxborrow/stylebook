@@ -4,6 +4,7 @@ import path from 'node:path';
 import { isHidden, slug, storyId, storyNameFromExport } from '../csf.tsx';
 import type { ManifestCategory, ManifestComponent, ManifestStory } from '../manifest.ts';
 import type { ResolvedConfig } from './config.ts';
+import { componentDescription, storiesComponent, storiesDescription } from './describe.ts';
 import { lineAt, read, SOURCE_FILE, STORIES_FILE, TEST_FILE, walk } from './files.ts';
 import { declaredComponents, exportedNames, readTags, readVariantSets } from './variants.ts';
 
@@ -79,15 +80,22 @@ export function readComponent(
     ];
   });
   const own = component ?? componentFile(root, file);
+  const name = parts.at(-1) ?? title;
+  const ownSource = own === file ? undefined : read(root, own);
+  // what the stories file says of the component, or else what the component says of itself
+  const description =
+    storiesDescription(source) ??
+    (ownSource && componentDescription(ownSource, storiesComponent(source) ?? name));
   return {
     slug: slug(title),
-    name: parts.at(-1) ?? title,
+    name,
     title,
+    ...(description && { description }),
     category: parts.length > 1 ? parts[0] : UNCATEGORIZED,
     path: file,
     file: own,
     stories,
-    variants: variants && own !== file ? readVariantSets(read(root, own), own) : [],
+    variants: variants && ownSource !== undefined ? readVariantSets(ownSource, own) : [],
   };
 }
 
@@ -105,10 +113,12 @@ export function readTagged(file: string, source: string): ManifestComponent | un
   // the tag is a whole title ('Data display/Status badge'), or a category alone
   const title = tagged.includes('/') ? tagged : `${tagged}/${main}`;
   const parts = title.split('/');
+  const description = componentDescription(source, main);
   return {
     slug: slug(title),
     name: parts.at(-1) ?? title,
     title,
+    ...(description && { description }),
     category: parts[0],
     file,
     stories: [],

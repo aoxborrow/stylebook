@@ -82,6 +82,7 @@ function Chips() {
 
 // the trigger and clear buttons are props of the input, so the input is the component the
 // controls edit
+/** A text field that filters a list of options as you type. */
 const meta = {
   title: 'Actions and forms/Combobox',
   component: ComboboxInput,

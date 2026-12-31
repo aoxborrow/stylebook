@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 const SIZES = ['default', 'sm'] as const;
 
 // the size is a prop of the content, so the content is the component the controls edit
+/** A dialog that interrupts with a question and waits for an answer. */
 const meta = {
   title: 'Overlays/Alert dialog',
   component: AlertDialogContent,

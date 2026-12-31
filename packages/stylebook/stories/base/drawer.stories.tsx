@@ -56,6 +56,7 @@ const members = (
   </ul>
 );
 
+/** A panel that slides in from an edge of the screen, made for touch. */
 const meta = {
   title: 'Overlays/Drawer',
   component: Drawer,

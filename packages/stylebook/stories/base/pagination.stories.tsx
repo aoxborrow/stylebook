@@ -14,6 +14,7 @@ const LINK_SIZES = ['icon-xs', 'icon-sm', 'icon', 'icon-lg'] as const;
 // the pages of a long list, 25 rows a page
 const href = (page: number) => `?page=${page}`;
 
+/** Links to the pages of a long list, with previous and next. */
 const meta = {
   title: 'Navigation/Pagination',
   component: Pagination,

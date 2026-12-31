@@ -71,6 +71,7 @@ function Palette() {
 }
 
 // the command fills its parent, so each story gives it a box
+/** A list of commands to search and run from the keyboard. */
 const meta = {
   title: 'Actions and forms/Command',
   component: Command,

@@ -4,6 +4,7 @@ import { GroupCaption } from './Caption.tsx';
 import { useLoaded, useScrollToHash, useStylebook } from './context.ts';
 import { CopyPath } from './CopyPath.tsx';
 import { cx } from './cx.ts';
+import { Description } from './Description.tsx';
 
 // the stylebook's patterns: components in use, each under its name and the file it is written
 // in. A pattern is for judging the theme on many components at once, and may use any markup
@@ -24,6 +25,9 @@ export function PatternsPage() {
         return (
           <section key={pattern.id} className={cx('sc:mb-16')}>
             <GroupCaption id={pattern.id}>{pattern.name}</GroupCaption>
+            {pattern.description && (
+              <Description text={pattern.description} className={cx('sc:mt-1.5 sc:max-w-3xl')} />
+            )}
             <CopyPath path={pattern.file} className={cx('sc:mt-1 sc:mb-5')} />
             {error && <div className={ERROR}>{error}</div>}
             {Pattern && (

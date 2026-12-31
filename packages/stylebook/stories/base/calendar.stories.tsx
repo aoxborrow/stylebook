@@ -39,6 +39,7 @@ function DayRange({ months = 1 }: { months?: number }) {
   );
 }
 
+/** A month of days to pick a date or a range from. */
 const meta = {
   title: 'Actions and forms/Calendar',
   component: Calendar,

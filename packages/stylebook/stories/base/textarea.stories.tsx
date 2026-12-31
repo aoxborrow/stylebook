@@ -6,6 +6,7 @@ const MESSAGE = 'Hi Maya,\nThe invoice for March is attached.\nThanks, Sam';
 const NOTE =
   'Order 1042 shipped on 14 December and was left at the front desk two days later, signed for by Sam';
 
+/** Several lines of text to type. */
 const meta = {
   title: 'Actions and forms/Textarea',
   component: Textarea,

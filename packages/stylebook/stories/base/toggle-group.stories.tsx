@@ -20,6 +20,7 @@ const statusItems = STATUSES.map(status => (
   </ToggleGroupItem>
 ));
 
+/** A set of toggles where one or several can be on. */
 const meta = {
   title: 'Actions and forms/Toggle group',
   component: ToggleGroup,

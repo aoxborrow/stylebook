@@ -11,6 +11,7 @@ import {
 
 const BUTTON_SIZES = ['xs', 'sm', 'icon-xs', 'icon-sm'] as const;
 
+/** An input with icons, text or buttons attached to its sides. */
 const meta = {
   title: 'Actions and forms/Input group',
   component: InputGroup,

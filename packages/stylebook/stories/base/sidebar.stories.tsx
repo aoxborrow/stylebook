@@ -61,6 +61,7 @@ function Pages({ badge = false }: { badge?: boolean }) {
   );
 }
 
+/** An app's side navigation, which collapses to icons or off the screen. */
 const meta = {
   title: 'Navigation/Sidebar',
   component: Sidebar,

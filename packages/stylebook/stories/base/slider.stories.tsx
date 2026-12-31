@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Slider } from '@/components/ui/slider';
 
+/** A handle dragged along a track to pick a value or a range. */
 const meta = {
   title: 'Actions and forms/Slider',
   component: Slider,

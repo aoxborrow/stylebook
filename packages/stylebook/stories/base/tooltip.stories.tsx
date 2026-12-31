@@ -7,6 +7,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 const ALIGNS = ['start', 'center', 'end'] as const;
 
 // side and align are props of the content, so the content is the component the controls edit
+/** A short label that appears on hover or focus. */
 const meta = {
   title: 'Overlays/Tooltip',
   component: TooltipContent,

@@ -10,7 +10,14 @@ export default function HomePage() {
       <Card title="Example site">
         <Badge tone="accent">New</Badge>
         <p className="text-sm text-muted-foreground">
-          The site's own page. Its design system is at <Link href="/stylebook">/stylebook</Link>.
+          The site's own page.
+          {/* the stylebook is a route of the dev server only (next.config.ts) */}
+          {process.env.NODE_ENV === 'development' && (
+            <>
+              {' '}
+              Its design system is at <Link href="/stylebook">/stylebook</Link>.
+            </>
+          )}
         </p>
         <Button className="mt-4">Do the thing</Button>
       </Card>

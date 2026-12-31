@@ -12,6 +12,7 @@ const label = (text: string) => (
 );
 
 // the ratio is width over height, and the box takes its width from its className
+/** A box that keeps its content at a set ratio of width to height. */
 const meta = {
   title: 'Layout/Aspect ratio',
   component: AspectRatio,

@@ -50,7 +50,8 @@ demo has no stories of its own: every story it shows is one the package ships
 
 A project can add [pages of its own](#pages-of-your-own) to any of them.
 
-Everything shown has its path in the code under it, with a copy button.
+Everything shown has its path in the code under it, with a copy button. A component or a
+pattern that says what it is has that under its name too, on one line that opens in full.
 
 ## Getting around
 
@@ -134,7 +135,7 @@ yarn example:next
 ```
 
 ```tsx
-// app/stylebook/[[...path]]/page.tsx
+// app/stylebook/[[...path]]/page.dev.tsx
 import '@aoxborrow/stylebook/styles.css';
 import { pageTitle, scan } from '@aoxborrow/stylebook/scan';
 import { StylebookClient } from './client';
@@ -182,7 +183,27 @@ export function StylebookClient({ manifest }: { manifest: Manifest }) {
 
 The loaders are written in the site because a bundler has to see each `import()` written out.
 `component` brings a component's own file, for its generated variants, and `icons` (not shown)
-brings a group of icons. Keeping the route out of a production build is the site's job.
+brings a group of icons.
+
+**Only `next dev` serves it.** The page is named `page.dev.tsx`, and the config gives the dev
+server that ending and a build none:
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+import { devPageExtensions } from '@aoxborrow/stylebook/next';
+
+export default (phase: string): NextConfig => ({
+  pageExtensions: devPageExtensions(phase),
+});
+```
+
+Next.js takes a file as a route only where its name ends in one of `pageExtensions`. In a build
+`dev.tsx` isn't one, so the app has no `/stylebook` route: the address answers with the site's
+own 404, and none of the stylebook is compiled or shipped. A `layout.dev.tsx` beside the page
+works the same way. An app with endings of its own passes them:
+`devPageExtensions(phase, ['tsx', 'ts', 'mdx'])`. To ship the stylebook with the site, name the
+page `page.tsx` and leave the config alone.
 
 Three things differ from the standalone server, each found by putting the package on a real
 site's route:
@@ -243,11 +264,17 @@ export const Outline: Story = { args: { variant: 'outline' } };
   is installed. A story's `play` function is not run, so the story shows as it first renders.
 - **A story tagged `'!dev'`**, which Storybook keeps out of its sidebar, is left out here too:
   such stories are tests.
+- **A description** shows under the component's name: one line, cut where its room runs out,
+  which a press opens in full. It is read from where Storybook's docs read it, in this order:
+  `parameters: { docs: { description: { component: 'A trail of links.' } } }` in the meta, a
+  doc comment (`/** */`) above the meta, or a doc comment above the component in its own file.
+  The search looks through it too.
 
 ### Stock stories
 
 The package ships stories for shadcn's stock components: 64 files, 446 stories, in
-`packages/stylebook/stories/base`. A project doesn't copy them. The scanner looks beside each
+`packages/stylebook/stories/base`, each with a one-line description of its component. A project
+doesn't copy them. The scanner looks beside each
 component first, and where a stock component has no stories file of its own, the package's
 stand in. So a project that has only installed its shadcn components already has every one of
 them in its stylebook.
@@ -351,6 +378,10 @@ judging the theme on many components at once, which a story of one component can
   project's.
 - **A new file shows up by itself.** There is no list to add it to. Patterns are listed in the
   order of their paths.
+- **Its description is a comment**: the first paragraph of the one on top of its default
+  export, or else of the one that stands by itself after the imports, with a blank line under
+  it. A comment that opens with the pattern's name and a colon (`// Data table: rows and
+columns…`) is shown without the name.
 - **A pattern is not the site.** A component only patterns, stories and tests import still
   counts as an orphan ([the rules](#the-rules-it-checks)).
 

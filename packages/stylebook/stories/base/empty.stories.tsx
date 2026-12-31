@@ -10,6 +10,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 
+/** What a view shows when it has nothing to list, with a way to begin. */
 const meta = {
   title: 'Feedback/Empty',
   component: Empty,

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
+/** A turning icon that shows something is loading. */
 const meta = {
   title: 'Feedback/Spinner',
   component: Spinner,

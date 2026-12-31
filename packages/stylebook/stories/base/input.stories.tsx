@@ -13,6 +13,7 @@ const SAMPLES: Partial<Record<(typeof TYPES)[number], string>> = {
   password: 'test_4f9a2c',
 };
 
+/** A single line of text to type. */
 const meta = {
   title: 'Actions and forms/Input',
   component: Input,

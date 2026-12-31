@@ -4,6 +4,7 @@ import { Switch } from '@/components/ui/switch';
 
 const SIZES = ['default', 'sm'] as const;
 
+/** A toggle for a setting that is on or off. */
 const meta = {
   title: 'Actions and forms/Switch',
   component: Switch,

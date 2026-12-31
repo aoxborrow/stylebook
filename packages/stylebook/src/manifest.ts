@@ -44,6 +44,10 @@ export interface ManifestComponent {
   // the file's whole title ('Layout/AccountCard') and its first part
   title: string;
   category: string;
+  // what it is, in a sentence or two: what its stories file gives Storybook's docs
+  // (parameters.docs.description.component), or the doc comment above its meta or above the
+  // component itself
+  description?: string;
   // the stories file, from the project's root: components/ui/button.stories.tsx. A component
   // listed by a tag in its own file (@stylebook) has none, and one shown with the package's own
   // stories has the name they are imported by:
@@ -73,6 +77,9 @@ export interface ManifestPattern {
   name: string;
   // the file, from the project's root
   file: string;
+  // what it is: the comment on top of its default export, or the one that stands by itself
+  // before its code
+  description?: string;
 }
 
 export interface IconUse {

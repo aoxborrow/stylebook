@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 
 const VARIANTS = ['default', 'destructive'] as const;
 
+/** A message set apart in the content, with an optional icon and title. */
 const meta = {
   title: 'Feedback/Alert',
   component: Alert,

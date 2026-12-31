@@ -33,6 +33,7 @@ const fruitItems = FRUITS.map(fruit => (
 ));
 
 // every story is closed: click its trigger to open the list
+/** A button that opens a list of options to choose one from. */
 const meta = {
   title: 'Actions and forms/Select',
   component: Select,

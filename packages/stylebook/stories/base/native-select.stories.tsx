@@ -16,6 +16,7 @@ const FOOD_GROUPS = [
   { label: 'Dairy', foods: ['Butter', 'Cheese', 'Yoghurt'] },
 ];
 
+/** The browser's own select, styled to match the other inputs. */
 const meta = {
   title: 'Actions and forms/Native select',
   component: NativeSelect,

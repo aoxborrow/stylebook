@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 
 const VARIANTS = ['default', 'separator', 'border'] as const;
 
+/** A line in a conversation that notes an event, such as a date or a step the assistant took. */
 const meta = {
   title: 'Conversation/Marker',
   component: Marker,

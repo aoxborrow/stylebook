@@ -36,6 +36,8 @@ export interface SearchEntry {
   href: string;
   // where it is: its category, its component, its page
   path: string;
+  // what it says of itself, which the search also looks through
+  text?: string;
 }
 
 export const COMPONENTS = '/';
@@ -177,6 +179,7 @@ export function buildSearch(manifest: Manifest): SearchEntry[] {
           label: component.name,
           href: componentHref(category, component),
           path: category.name,
+          text: component.description,
         },
         ...component.stories.map(story => ({
           kind: 'story' as const,
@@ -197,6 +200,7 @@ export function buildSearch(manifest: Manifest): SearchEntry[] {
       label: pattern.name,
       href: `${PATTERNS}#${pattern.id}`,
       path: 'Patterns',
+      text: pattern.description,
     })),
     ...[...manifest.typography.prose, ...manifest.typography.sections].map(section => ({
       kind: 'type' as const,

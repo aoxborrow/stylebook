@@ -7,6 +7,7 @@ const FILES = ['README.md', 'package.json', 'tsconfig.json'];
 
 // the stock collapsible has no styles of its own: the trigger here is a button, and its
 // chevron turns while the panel is open
+/** One section of content that opens and closes. */
 const meta = {
   title: 'Layout/Collapsible',
   component: Collapsible,

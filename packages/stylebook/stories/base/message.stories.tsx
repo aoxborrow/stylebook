@@ -25,6 +25,7 @@ const assistant = (
   </Avatar>
 );
 
+/** One message of a conversation, with an optional avatar, header and footer. */
 const meta = {
   title: 'Conversation/Message',
   component: Message,

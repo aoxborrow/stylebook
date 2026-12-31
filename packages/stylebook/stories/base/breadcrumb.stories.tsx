@@ -11,6 +11,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 
+/** The trail of links from the top of the site to the current page. */
 const meta = {
   title: 'Navigation/Breadcrumb',
   component: Breadcrumb,

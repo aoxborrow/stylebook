@@ -29,6 +29,7 @@ const CONFIG = {
 // the Tailwind names only (--color-chart-1), so each story sets the stock names from them
 const CHART_COLORS = '[--chart-1:var(--color-chart-1)] [--chart-2:var(--color-chart-2)]';
 
+/** A chart in the theme's colors, with a tooltip and a legend. */
 const meta = {
   title: 'Data display/Chart',
   component: ChartContainer,
