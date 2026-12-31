@@ -86,7 +86,8 @@ function ComponentRow({
         'sc:grid sc:scroll-mt-16 sc:gap-x-8 sc:gap-y-3 sc:border-0 sc:border-t sc:border-solid sc:border-neutral-200 sc:py-6 sc:@4xl:grid-cols-[11rem_minmax(0,1fr)] sc:dark:border-neutral-800'
       )}
     >
-      <div>
+      {/* may be narrower than its description, which is cut to the room there is */}
+      <div className={cx('sc:min-w-0')}>
         <NameCaption icon={KIND_ICONS.component}>{component.name}</NameCaption>
         {component.description && (
           <Description text={component.description} className={cx('sc:mt-1')} />
