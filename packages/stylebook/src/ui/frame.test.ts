@@ -49,6 +49,25 @@ describe("a story's frame", () => {
     window.innerHeight = 400;
   });
 
+  test('has no more room for what opens in a box that hides what goes past it', () => {
+    const panel = over('absolute', 20, 300);
+    const bar = document.createElement('div');
+    const phone = document.createElement('div');
+    phone.append(bar);
+    document.body.append(phone);
+    bar.append(panel);
+    // jsdom has no offsetParent
+    Object.defineProperty(panel, 'offsetParent', { value: bar });
+    put(bar, 0, 20);
+    expect(frameHeight(document, none, 320)).toBe(320 + 300 + 16);
+    // one that hides what goes past its sides still shows what goes below it
+    phone.style.overflowX = 'clip';
+    phone.style.overflowY = 'visible';
+    expect(frameHeight(document, none, 320)).toBe(320 + 300 + 16);
+    phone.style.overflowY = 'hidden';
+    expect(frameHeight(document, none, 320)).toBe(320);
+  });
+
   test('leaves out what is hidden', () => {
     over('fixed', 0, BODY).style.visibility = 'hidden';
     expect(frameHeight(document, none, BODY)).toBe(BODY);

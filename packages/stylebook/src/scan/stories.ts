@@ -284,7 +284,7 @@ export function stockComponents(
 // and a library can hand out its own: fulldev/ui installs examples/dialog/dialog-demo.astro.
 // A component with a stories file has said what to show, and its examples are left out.
 // An example has no title to read. The component's own file can give one (@stylebook), and a
-// component of shadcn's otherwise takes the title and the description the package's stories give
+// description (@description), and a component of shadcn's otherwise takes the title and the description the package's stories give
 // the one of that name
 export function exampleComponents(
   config: ResolvedConfig,
@@ -314,7 +314,8 @@ export function exampleComponents(
       const wide = /\blayout:\s*['"](?:padded|fullscreen)['"]/;
       const centered = source && (!wide.test(source) || /\bmax-w-/.test(source));
       const label = (text: string) => storyNameFromExport(text.replace(/[-_]+(.)/g, upper));
-      const { title: tagged } = readTags(read(root, file));
+      const { title: tagged, description: own } = readTags(read(root, file));
+      const description = model?.description ?? own;
       const title =
         (tagged?.includes('/') === false ? `${tagged}/${label(name)}` : tagged) ??
         model?.title ??
@@ -325,7 +326,7 @@ export function exampleComponents(
           slug: slug(title),
           name: parts.at(-1) ?? title,
           title,
-          ...(model?.description && { description: model.description }),
+          ...(description && { description }),
           renderer: 'astro' as const,
           ...(centered && { layout: 'centered' as const }),
           category: parts.length > 1 ? parts[0] : UNCATEGORIZED,
