@@ -108,6 +108,7 @@ function ComponentRow({
               file={story.file ?? component.path ?? ''}
               exportName={story.exportName}
               source={story.file ?? `${component.path ?? ''}:${String(story.line)}`}
+              layout={component.layout}
             />
           ))}
         {loaded?.value &&

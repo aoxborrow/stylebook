@@ -418,6 +418,21 @@ describe('Astro components kept in folders', () => {
     ]);
   });
 
+  test("are at their own width, but for a wide one of shadcn's and the project's own", () => {
+    const example = (name: string) => ({
+      [`src/components/ui/${name}/${name}.astro`]: '<div><slot /></div>\n',
+      [`src/components/examples/${name}/${name}-demo.astro`]: '<p>Demo</p>\n',
+    });
+    const layouts = scanned({ ...example('input'), ...example('table'), ...example('hero') }).map(
+      ({ name, layout }) => [name, layout]
+    );
+    expect(Object.fromEntries(layouts)).toEqual({
+      Input: 'centered',
+      Table: undefined,
+      Hero: undefined,
+    });
+  });
+
   test('a stories file says what to show in place of the examples', () => {
     const components = scanned({
       ...DIALOG,

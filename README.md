@@ -391,7 +391,8 @@ export const Outline: Story = { args: { variant: 'outline' } };
 - **Types** come from the package, as above, or from Storybook. Nothing here needs Storybook
   installed.
 - **`args`, `render`, `decorators`, `parameters` and `name`** work as in Storybook. A `layout`
-  parameter of `padded` or `fullscreen` gives the story the page's width.
+  parameter of `padded` or `fullscreen` gives the story the page's width. A story of an Astro
+  component has it unless its `layout` is `centered`.
 - **Storybook's helpers** (`fn`, `action`, `expect`, `userEvent`) load and work where Storybook
   is installed. A story's `play` function is not run, so the story shows as it first renders.
 - **A story tagged `'!dev'`**, which Storybook keeps out of its sidebar, is left out here too:
@@ -546,7 +547,13 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 - **The title** is the one shadcn's component of that name has here. Any other component gives its
   category in its own file, with [the `@stylebook` tag](#stories) in a comment: `// @stylebook Data display`.
 - **A stories file wins.** A component with one has its stories and not its examples.
+- **The width.** A component of shadcn's is shown at its own width, with at least 24rem for a
+  field that would fill the page. One that the package's own stories give the page's width (a
+  table, an alert), one of the site's own, and an example with a `<main>` in it have all of it.
+  An example whose outermost element has a `max-w-` class keeps to that.
 - **The frame grows** for what opens over the page, and goes back when it closes.
+- **A story loads as it is scrolled to**, two at a time, so the first ones show quickly
+  however many the page has.
 
 No component of these kinds has generated variants.
 

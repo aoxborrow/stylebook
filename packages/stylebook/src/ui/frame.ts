@@ -13,10 +13,12 @@ const ROOM = 400;
 // an element laid over the page, where it is drawn: not one that is hidden, or there for a
 // screen reader alone
 function isOver(element: Element, view: Window): boolean {
-  const { position, visibility } = view.getComputedStyle(element);
+  const { position, visibility, clipPath } = view.getComputedStyle(element);
   return (
     (position === 'fixed' || position === 'absolute') &&
     visibility !== 'hidden' &&
+    // Tailwind's sr-only
+    clipPath !== 'inset(50%)' &&
     element.getClientRects().length > 0 &&
     element.getBoundingClientRect().width > 1
   );
@@ -90,18 +92,34 @@ export function frameHeight(
 // the body's height, each time it is asked for, without what of it only follows the frame. A
 // story as tall as its window (100svh) grows as the frame does, and a frame that grew with it
 // again would never stop: where the body has changed by just what the frame has, that much of it
-// is the frame's own doing
-export function followedHeight() {
+// is the frame's own doing. An accordion opening at an even pace looks the same, a step behind,
+// so follows is asked whether the body does go by the frame
+export function followedHeight(follows: () => boolean) {
   let last = { body: 0, frame: 0 };
   let following = 0;
   return (body: number, frame: number) => {
     const grown = frame - last.frame;
-    if (last.frame > 0 && grown !== 0 && Math.abs(body - last.body - grown) < 1) {
+    const alike = last.frame > 0 && grown !== 0 && Math.abs(body - last.body - grown) < 1;
+    if (alike && follows()) {
       following = Math.max(0, following + grown);
     }
     last = { body, frame };
     return body - following;
   };
+}
+
+// whether a page's body grows with its frame, seen by making the frame taller for a moment
+// (nothing is drawn in between)
+function followsFrame(page: Document): boolean {
+  const frame = page.defaultView?.frameElement as HTMLElement | null | undefined;
+  if (!frame) return false;
+  const height = () => page.body.getBoundingClientRect().height;
+  const before = height();
+  const own = frame.style.height;
+  frame.style.height = `${String(frame.offsetHeight + 32)}px`;
+  const after = height();
+  frame.style.height = own;
+  return after > before;
 }
 
 // tells the height the page needs, now and each time it may have changed: when the body does, or
@@ -110,27 +128,32 @@ export function watchFrame(page: Document, tell: (height: number) => void): () =
   const view = page.defaultView;
   if (!view) return () => undefined;
   const atRest = overAtRest(page);
-  const own = followedHeight();
+  const own = followedHeight(() => followsFrame(page));
   const seen = new WeakMap<Element, number>();
   const measure = () => {
     const body = own(page.body.getBoundingClientRect().height, view.innerHeight);
     tell(frameHeight(page, atRest, body, seen));
   };
   let asked = 0;
+  // by the stylebook's own page: a browser draws no frames of one that is out of sight, and a
+  // story is measured before it is scrolled to
   const ask = () => {
-    view.cancelAnimationFrame(asked);
-    asked = view.requestAnimationFrame(measure);
+    window.cancelAnimationFrame(asked);
+    asked = window.requestAnimationFrame(measure);
   };
   const size = new ResizeObserver(ask);
   size.observe(page.body);
   const changes = new MutationObserver(ask);
   changes.observe(page.body, { subtree: true, childList: true, attributes: true });
-  const ends = ['transitionend', 'animationend', 'toggle'];
+  // a picture that has loaded changes the height too, and so does a font
+  const ends = ['transitionend', 'animationend', 'toggle', 'load'];
   for (const end of ends) page.addEventListener(end, ask, true);
   view.addEventListener('resize', ask);
+  // jsdom has no fonts
+  (page.fonts as FontFaceSet | undefined)?.ready.then(ask, ask);
   measure();
   return () => {
-    view.cancelAnimationFrame(asked);
+    window.cancelAnimationFrame(asked);
     size.disconnect();
     changes.disconnect();
     for (const end of ends) page.removeEventListener(end, ask, true);

@@ -102,7 +102,7 @@ describe('what is open and sized by the frame', () => {
 describe('the height that follows the frame', () => {
   // the frame is made as tall as it is told, and the body answers, until nothing changes
   const settle = (bodyIn: (frame: number) => number, extra: (round: number) => number) => {
-    const own = followedHeight();
+    const own = followedHeight(() => true);
     const heights: number[] = [];
     let frame = 0;
     for (let round = 0; round < 12; round++) {
@@ -124,11 +124,18 @@ describe('the height that follows the frame', () => {
   });
 
   test("is the body's own where the story changes size itself", () => {
-    const own = followedHeight();
+    const own = followedHeight(() => false);
     own(40, 0);
     expect(own(40, 40)).toBe(40);
     expect(own(120, 40)).toBe(120);
     expect(own(120, 120)).toBe(120);
     expect(own(40, 120)).toBe(40);
+  });
+
+  test('is not taken from a story that opens at an even pace, a step ahead of its frame', () => {
+    const own = followedHeight(() => false);
+    let frame = 40;
+    for (const body of [40, 50, 60, 70, 80, 80]) frame = own(body, frame);
+    expect(frame).toBe(80);
   });
 });
