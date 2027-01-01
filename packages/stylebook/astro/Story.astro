@@ -16,6 +16,7 @@ const theme = Astro.url.searchParams.get('theme') === 'light' ? 'light' : 'dark'
 let Component;
 let args = {};
 let slot = '';
+let slots = [];
 let problem = '';
 try {
   const module = await loaders.stories(file);
@@ -25,6 +26,7 @@ try {
   Component = story?.component ?? meta.component;
   args = { ...meta.args, ...story?.args };
   slot = story?.slot ?? meta.slot ?? '';
+  slots = Object.entries({ ...meta.slots, ...story?.slots });
   if (!problem && !Component) problem = `${file} names no component`;
 } catch (error) {
   problem = error instanceof Error ? error.message : String(error);
@@ -65,6 +67,7 @@ try {
       ) : (
         <Component {...args}>
           <Fragment set:html={slot} />
+          {slots.map(([name, html]) => <Fragment slot={name} set:html={html} />)}
         </Component>
       )
     }

@@ -135,7 +135,7 @@ describe('the page under a path', () => {
       root,
       configFile: false,
       logLevel: 'silent',
-      plugins: [stylebook({ root, page: '/stylebook' })],
+      plugins: [stylebook({ root, page: '/stylebook', storyPage: '/_stylebook/story' })],
       server: { middlewareMode: true, ws: false },
       optimizeDeps: { noDiscovery: true },
     });
@@ -163,6 +163,7 @@ describe('the page under a path', () => {
         expect(await page(address + at)).toContain(ROOT);
       }
       expect(await entry()).toContain('basePath: "/stylebook"');
+      expect(await entry()).toContain('storyPage: "/_stylebook/story"');
     });
   });
 

@@ -266,3 +266,37 @@ describe("a component's description", () => {
     ).toBe(false);
   });
 });
+
+describe('a component that is no React component', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kinds-'));
+  fs.mkdirSync(path.join(root, 'components'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, 'components/Callout.astro'),
+    '---\n---\n<aside><slot /></aside>\n'
+  );
+  fs.writeFileSync(path.join(root, 'components/Chip.css'), '.chip {}\n');
+  afterAll(() => fs.rmSync(root, { recursive: true }));
+
+  test("an Astro component is the server's to draw, and has no generated variants", () => {
+    const component = readComponent(
+      root,
+      'components/Callout.stories.ts',
+      `import Callout from './Callout.astro';\nexport default { title: 'Feedback/Callout', component: Callout };\nexport const Note = {};\n`
+    );
+    expect(component.renderer).toBe('astro');
+    expect(component.file).toBe('components/Callout.astro');
+    expect(component.variants).toEqual([]);
+    expect(component.stories.map(story => story.name)).toEqual(['Note']);
+  });
+
+  test('a stylesheet is the file of a component that is only a CSS class', () => {
+    const component = readComponent(
+      root,
+      'components/Chip.stories.ts',
+      `import './Chip.css';\nexport default { title: 'Data display/Chip' };\nexport const Default = { render: () => '<span class="chip">Draft</span>' };\n`
+    );
+    expect(component.renderer).toBeUndefined();
+    expect(component.file).toBe('components/Chip.css');
+    expect(component.variants).toEqual([]);
+  });
+});

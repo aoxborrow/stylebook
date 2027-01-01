@@ -27,9 +27,15 @@ describe('the Astro integration', () => {
     expect(added[0].vite.plugins.map(plugin => plugin.name)).toEqual(['stylebook']);
   });
 
+  test('adds the page that draws an Astro story, on the dev server', () => {
+    configFor('dev');
+    expect(routes).toEqual(['/_stylebook/story']);
+  });
+
   test('adds nothing to a build, a preview or a sync', () => {
-    expect(configFor('build')).toEqual([]);
-    expect(configFor('preview')).toEqual([]);
-    expect(configFor('sync')).toEqual([]);
+    for (const command of ['build', 'preview', 'sync']) {
+      expect(configFor(command)).toEqual([]);
+      expect(routes).toEqual([]);
+    }
   });
 });

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveConfig } from './config.ts';
-import { copyable, copyStories, forProject } from './copy.ts';
+import { copyable, copyConfig, copyStories, forProject } from './copy.ts';
 import { scanComponents } from './stories.ts';
 
 function project(files: Record<string, string>) {
@@ -18,6 +18,19 @@ function project(files: Record<string, string>) {
   }
   return root;
 }
+
+describe('copyConfig', () => {
+  test("copies for a project that has turned the package's stories off", () => {
+    const root = project({ 'components/ui/separator.tsx': '' });
+    // as the stylebook reads it, nothing is shown with the package's stories
+    expect(copyable(resolveConfig(root, { stockStories: false }))).toEqual([]);
+    // and to copy, they are all there to take
+    const config = copyConfig(root, { stockStories: false });
+    expect(copyable(config)).toEqual(['separator']);
+    expect(copyStories(config, ['separator'])[0].status).toBe('copied');
+    fs.rmSync(root, { recursive: true });
+  });
+});
 
 describe('copyStories', () => {
   test("copies the package's stories beside the component, where they take over", () => {

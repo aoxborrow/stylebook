@@ -97,3 +97,50 @@ describe('readStories', () => {
     expect(screen.getByTestId('file')).toContainElement(screen.getByTestId('story'));
   });
 });
+
+describe('a story that gives markup', () => {
+  const stories = (module: StoriesModule) => readStories(module).stories;
+
+  test('a string of HTML is put on the page as markup, not as text', () => {
+    const [story] = stories({
+      default: { title: 'Data display/Chip' },
+      Accent: { render: () => '<span class="chip chip-accent">Published</span>' },
+    });
+    const { container } = render(<story.Component />);
+    const chip = container.querySelector('span.chip-accent');
+    expect(chip).toHaveTextContent('Published');
+    // in a box that takes no part in the layout
+    expect(chip?.parentElement).toHaveStyle({ display: 'contents' });
+  });
+
+  test('its args reach the markup', () => {
+    const [story] = stories({
+      default: {
+        title: 'Actions and forms/Copy button',
+        args: { value: 'abc' },
+        render: args =>
+          `<copy-button value="${String(args.value)}"><button>Copy</button></copy-button>`,
+      },
+      Default: {},
+    });
+    const { container } = render(<story.Component />);
+    expect(container.querySelector('copy-button')).toHaveAttribute('value', 'abc');
+  });
+
+  test('a DOM node is put on the page as it is', () => {
+    const node = document.createElement('my-element');
+    node.textContent = 'made by hand';
+    const [story] = stories({ default: { title: 'Layout/Made' }, Default: { render: () => node } });
+    const { container } = render(<story.Component />);
+    expect(container.querySelector('my-element')).toBe(node);
+  });
+
+  test('a string that is not markup is still text', () => {
+    const [story] = stories({
+      default: { title: 'Layout/Text' },
+      Default: { render: () => 'a < b' },
+    });
+    render(<story.Component />);
+    expect(screen.getByText('a < b')).toBeInTheDocument();
+  });
+});

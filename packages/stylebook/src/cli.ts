@@ -3,8 +3,8 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { build, createServer, searchForWorkspaceRoot, type InlineConfig } from 'vite';
 import { check } from './checks.ts';
-import { loadConfig, resolveConfig } from './scan/config.ts';
-import { copyable, copyStories } from './scan/copy.ts';
+import { loadConfig } from './scan/config.ts';
+import { copyable, copyConfig, copyStories } from './scan/copy.ts';
 import { LIBRARY_DIR, projectPlugins, STATIC_PAGE, stylebook } from './vite.ts';
 
 // stylebook [folder]         the standalone server: the stylebook of the project in that folder
@@ -112,7 +112,7 @@ const COPIED = {
 };
 
 async function runCopy(root: string, names: string[], flags: Map<string, string | true>) {
-  const config = resolveConfig(root, await loadConfig(root));
+  const config = copyConfig(root, await loadConfig(root));
   const wanted = flags.has('--all') ? copyable(config) : names;
   if (wanted.length === 0) {
     console.log(

@@ -253,7 +253,9 @@ a token reloads the page. `stylebook({ path: '/design' })` serves it somewhere e
 - **The package's stories stand in**, loaded from the package as they are. Nothing is copied,
   unlike on a Next.js route.
 - **It is not an Astro page**, so nothing a layout puts in `<head>` reaches it. It loads the CSS
-  the config names.
+  the config names and nothing else. A font the site loads with a `<link>` in its layout, or
+  with Astro's own font tools, is not loaded on `/stylebook`: load it from the stylebook's
+  stylesheet, with an `@font-face` or an `@import`.
 - **The checks read `.astro` and `.mdx` pages**, so a component only an Astro page uses is in
   use, not an orphan.
 
@@ -263,8 +265,8 @@ those out, and one that only the stylebook loads takes them in:
 
 ```css
 /* src/styles/global.css, the site's */
-@source not "../**/*.stories.tsx";
-@source not "../patterns";
+@source not "../**/*.stories.*";
+@source not "../patterns/**/*.tsx";
 ```
 
 ```css
@@ -272,9 +274,13 @@ those out, and one that only the stylebook loads takes them in:
 @import './styles/global.css';
 @import '@aoxborrow/stylebook/specimens.css';
 
-@source "./**/*.stories.tsx";
-@source "./patterns";
+@source "./**/*.stories.*";
+@source "./patterns/**/*.tsx";
 ```
+
+Both name files by a pattern, not a folder by its name. A folder left out by name
+(`@source not "../patterns"`) stays out for the files in the folders inside it, whatever the
+stylebook's stylesheet takes back in, and their classes go missing from the stylebook.
 
 ```ts
 // stylebook.config.ts
@@ -368,7 +374,92 @@ stylebook copy button --force  # replace stories the project already has
 `components/ui/button.stories.tsx`, where the project owns it and the stylebook reads it in
 place of the package's. It names the project's files by the project's own alias, and a helper
 the story took from the package is written into the file. Pass `--root <folder>` for a project
-in another folder.
+in another folder. It copies whether or not the config has `stockStories: false`, which is the
+setting of a project that has to copy them.
+
+### Components that are not React
+
+A stories file is the same format whatever the component is made of. What changes is what a
+story draws.
+
+**A CSS class, or a custom element.** `render` returns markup: a string of HTML, or a DOM
+node. The stylebook puts it on the page as it is.
+
+```ts
+// components/Chip.stories.ts: the component is a class in Chip.css
+import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
+import './Chip.css';
+
+const meta = { title: 'Data display/Chip' } satisfies Meta;
+export default meta;
+
+export const Accent: StoryObj<typeof meta> = {
+  render: () => '<span class="chip chip-accent">Published</span>',
+};
+```
+
+```ts
+// components/copy-button.stories.ts: importing the element's file defines it
+import './copy-button';
+
+export default {
+  title: 'Actions and forms/Copy button',
+  args: { value: 'yarn add --dev @aoxborrow/stylebook' },
+  render: ({ value }: { value: string }) =>
+    `<copy-button value="${value}"><button type="button">Copy</button></copy-button>`,
+};
+
+export const Default = {};
+```
+
+- **A string is markup where it opens with a tag.** Any other string is text, as before.
+- **A script inside the markup doesn't run.** What the markup needs to work comes from what the
+  stories file imports: the stylesheet, or the file that defines the element.
+- **The component's file** is the one beside the stories file of the same name: `Chip.css`,
+  `copy-button.ts`.
+
+**An Astro component.** A browser can't run one, so the site's own dev server draws its
+stories. The story names the component, its props as `args`, and the markup that goes inside
+it: `slot` for the default slot, and `slots` for the named ones.
+
+```ts
+// components/Callout.stories.ts
+import type { Meta, StoryObj } from '@aoxborrow/stylebook/csf';
+import Callout from './Callout.astro';
+
+const meta = {
+  title: 'Feedback/Callout',
+  component: Callout,
+  args: { title: 'Heads up' },
+  slot: 'The stylebook is served by <code>astro dev</code> only.',
+} satisfies Meta<typeof Callout>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Note: Story = {};
+export const Warning: Story = { args: { tone: 'warning' } };
+export const WithAction: Story = { slots: { action: '<a href="/docs">Read more</a>' } };
+```
+
+- **The scanner knows it by its import.** A stories file that imports a `.astro` file is the
+  server's to draw.
+- **It needs the Astro integration.** Under `astro dev` the integration adds a page that
+  renders one story, and the stylebook shows that page in a frame as tall as the story, in
+  the stylebook's theme. It is a real page of the site, so the component's scoped styles and
+  its script work as they do on the site, and it reloads when the component changes.
+- **The standalone server can't draw it**, and says so in the story's place.
+- **The type checker needs telling what a `.astro` file is**, where `tsc` checks the stories
+  and not Astro's own tools:
+
+  ```ts
+  // src/env.d.ts
+  declare module '*.astro' {
+    const component: (props: Record<string, unknown>) => unknown;
+    export default component;
+  }
+  ```
+
+Neither kind has generated variants.
 
 ### Generated variants
 
@@ -719,6 +810,10 @@ What changed on the way:
 ## Not built yet
 
 - Stock stories for the Radix components.
+- Generated variants for a component that is not React: an Astro component's props, or a custom
+  element's attributes.
+- An Astro component's stories in the standalone server and in a static build. They need
+  Astro's dev server.
 - Stock stories standing in on a route of a Next.js app. There they are copied in
   (`stylebook copy --all`).
 - Stand-ins in the standalone server for the rest of what Next gives a site: `next/font`, an

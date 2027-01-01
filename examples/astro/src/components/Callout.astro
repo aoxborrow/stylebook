@@ -15,6 +15,7 @@ const { title, tone = 'note' } = Astro.props;
     <button type="button" aria-label="Dismiss" data-dismiss>×</button>
   </header>
   <div class="body"><slot /></div>
+  {Astro.slots.has('action') && <footer><slot name="action" /></footer>}
 </aside>
 
 <style>
@@ -46,6 +47,11 @@ const { title, tone = 'note' } = Astro.props;
     cursor: pointer;
     font-size: 1rem;
     line-height: 1;
+  }
+
+  footer {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
   }
 
   .body {

@@ -8,7 +8,7 @@
 /* stories and patterns are the stylebook's, and the site's CSS has none of their classes: the
    stylebook's own stylesheet (src/stylebook.css) reads them */
 @source not "../**/*.stories.*";
-@source not "../patterns";
+@source not "../patterns/**/*.tsx";
 
 @custom-variant dark (&:is(.dark *));
 

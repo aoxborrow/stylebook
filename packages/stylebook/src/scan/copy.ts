@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ResolvedConfig } from './config.ts';
+import { resolveConfig, type ResolvedConfig, type StylebookConfig } from './config.ts';
 import { scanComponents } from './stories.ts';
 
 // copies one of the package's stories into the project, beside its component, where the project
@@ -41,6 +41,12 @@ const Link = (props: ComponentProps<'a'>) => <a {...props} />;${text.slice(at)}`
   }
   return alias === '@/' ? text : text.replaceAll("from '@/", `from '${alias}`);
 }
+
+// the config `stylebook copy` works from: the project's, with the package's stories on whatever
+// the project says. A project turns them off where they can't stand in (on a Next.js route),
+// and that is the project that has to copy them
+export const copyConfig = (root: string, config: StylebookConfig = {}): ResolvedConfig =>
+  resolveConfig(root, { ...config, stockStories: true });
 
 const COMPONENT_ENDINGS = ['.tsx', '.jsx'];
 

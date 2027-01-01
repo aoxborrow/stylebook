@@ -25,6 +25,8 @@ interface Annotations {
   parameters?: Record<string, unknown>;
   decorators?: Decorator | Decorator[];
   render?: (args: Args, context: StoryContext) => React.ReactNode | Node;
+  slot?: string;
+  slots?: Record<string, string>;
   tags?: string[];
 }
 
@@ -67,6 +69,10 @@ interface TypedAnnotations<P> {
   // what the story draws: an element, or markup for a component that is no React component (a
   // CSS class, a custom element): a string of HTML, or a DOM node
   render?: (args: P, context: StoryContext) => React.ReactNode | Node;
+  // for a story the site's server draws (an Astro component's): the markup that goes inside
+  // the component, and the markup for its named slots, each by the slot's name
+  slot?: string;
+  slots?: Record<string, string>;
   tags?: string[];
 }
 
