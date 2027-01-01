@@ -287,6 +287,41 @@ stylebook's stylesheet takes back in, and their classes go missing from the styl
 export default { css: ['src/stylebook.css'] };
 ```
 
+#### With Preact
+
+The stylebook runs on Preact as it is, through Preact's compatibility layer. Nothing of the
+stylebook's changes: two settings of the site's do.
+
+```js
+// astro.config.mjs
+import preact from '@astrojs/preact';
+
+export default defineConfig({
+  integrations: [preact({ compat: true }), stylebook()],
+});
+```
+
+```json
+// package.json
+"overrides": {
+  "react": "npm:@preact/compat@latest",
+  "react-dom": "npm:@preact/compat@latest"
+}
+```
+
+- **`compat: true`** stands Preact in wherever a file imports `react`: the site's components,
+  the stylebook's own code and the package's stories.
+- **The overrides** make the package manager itself give Preact to packages written for React.
+  Without them `astro dev` works and `astro build` does not: a component built on such a
+  package (shadcn's, on Base UI) stops the build with "[object Object] is not a valid HTML tag
+  name", or renders as nothing with no error. `overrides` is npm's name for it. pnpm has
+  `overrides` too and Yarn has `resolutions`; only npm's was tried here.
+
+This was tried on Preact 11.3 with nine of shadcn's components on Base UI: every page of the
+stylebook, a select, tabs and a dialog in the browser, and the components rendered to static
+HTML by `astro build`. Base UI doesn't claim to support Preact, so another component may
+still misbehave. The page's JavaScript came to 74 KB, against 258 KB on React.
+
 ### In a Vite app
 
 `stylebook()` from `@aoxborrow/stylebook/vite` provides `virtual:stylebook`, which exports
