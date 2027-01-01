@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { Manifest } from '../manifest.ts';
 import { StylebookProvider } from './context.ts';
 import { ServerStory } from './ServerStory.tsx';
@@ -19,6 +19,22 @@ const story = (
   />
 );
 
+// what jsdom has none of: told by the test that the story has come near the window
+let comeNear = () => {};
+vi.stubGlobal(
+  'IntersectionObserver',
+  class {
+    callback: (changes: { target: Element; isIntersecting: boolean }[]) => void;
+    constructor(callback: (changes: { target: Element; isIntersecting: boolean }[]) => void) {
+      this.callback = callback;
+    }
+    observe(target: Element) {
+      comeNear = () => this.callback([{ target, isIntersecting: true }]);
+    }
+    unobserve() {}
+  }
+);
+
 describe('ServerStory', () => {
   test("is a frame of the server's page for the story, in the page's theme", () => {
     document.documentElement.classList.add('dark');
@@ -27,6 +43,9 @@ describe('ServerStory', () => {
         {story}
       </StylebookProvider>
     );
+    // not before it is near
+    expect(screen.queryByTitle('Note')).toBeNull();
+    act(() => comeNear());
     const frame = screen.getByTitle('Note');
     expect(frame.tagName).toBe('IFRAME');
     const address = new URL(frame.getAttribute('src') ?? '', 'http://site.test');

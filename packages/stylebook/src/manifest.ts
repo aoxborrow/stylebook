@@ -54,6 +54,9 @@ export interface ManifestComponent {
   // its stories are drawn by the site's server and not in the browser: the stories file imports
   // an Astro component, or the stories are .astro files themselves, which only Astro can render
   renderer?: 'astro';
+  // its stories are shown at their own width and not the page's: the examples of a component of
+  // shadcn's, unless the package's stories of it are wide
+  layout?: 'centered';
   // the stories file, from the project's root: components/ui/button.stories.tsx. A component
   // listed by a tag in its own file (@stylebook) has none, nor has one shown by its examples,
   // whose stories each name a file of their own. One shown with the package's own

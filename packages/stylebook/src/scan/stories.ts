@@ -306,10 +306,11 @@ export function exampleComponents(
         files[0];
       if (taken.has(file)) return [];
       const known = shipped && path.join(shipped, `${name}.stories.tsx`);
-      const model =
-        known && fs.existsSync(known)
-          ? readComponent(root, `${name}.stories.tsx`, fs.readFileSync(known, 'utf8'), false)
-          : undefined;
+      const source = known && fs.existsSync(known) ? fs.readFileSync(known, 'utf8') : undefined;
+      const model = source ? readComponent(root, `${name}.stories.tsx`, source, false) : undefined;
+      // the package's stories say which of them are to have the page's width, as a table is. A
+      // component they don't know may be a whole section of a page
+      const centered = source && !/\blayout:\s*['"](?:padded|fullscreen)['"]/.test(source);
       const label = (text: string) => storyNameFromExport(text.replace(/[-_]+(.)/g, upper));
       const { title: tagged } = readTags(read(root, file));
       const title =
@@ -324,6 +325,7 @@ export function exampleComponents(
           title,
           ...(model?.description && { description: model.description }),
           renderer: 'astro' as const,
+          ...(centered && { layout: 'centered' as const }),
           category: parts.length > 1 ? parts[0] : UNCATEGORIZED,
           file,
           stories: files.map(example => {

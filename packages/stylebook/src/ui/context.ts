@@ -70,10 +70,11 @@ export function useLoaded<T>(
 }
 
 // the address may name a place on the page (#layout-card), and where it sits is known only
-// once what is above it has loaded
+// once what is above it has loaded. The page goes there as it opens too, where the place is
+// already on it: what loads as it comes near the window is then what is near that place, and not
+// the top of the page
 export function useScrollToHash(ready: boolean) {
   useEffect(() => {
-    if (!ready) return;
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView();
   }, [ready]);

@@ -18,6 +18,7 @@ let args = {};
 let slot = '';
 let slots = [];
 let problem = '';
+let layout = Astro.url.searchParams.get('layout') ?? '';
 try {
   if (file.endsWith('.astro')) {
     // an example: the whole file is the story, and there is nothing to give it
@@ -29,6 +30,7 @@ try {
     if (!story) problem = `${file} has no story named ${name}`;
     Component = story?.component ?? meta.component;
     args = { ...meta.args, ...story?.args };
+    layout = story?.parameters?.layout ?? meta.parameters?.layout ?? layout;
     slot = story?.slot ?? meta.slot ?? '';
     slots = Object.entries({ ...meta.slots, ...story?.slots });
   }
@@ -63,12 +65,22 @@ try {
       body {
         padding: 4px;
       }
+      /* a story at its own width, where a field that would fill any width gets a readable one: 24rem
+         and the padding. One whose own element says how wide it may be keeps to that, and one
+         with a page's main part in it is the layout of a page. The frame stays as wide as
+         the stylebook's page, for what opens over the story */
+      body[data-layout='centered']:not(:has(main, > [class*='max-w-'])) {
+        box-sizing: border-box;
+        width: fit-content;
+        min-width: min(24.5rem, 100%);
+        max-width: 100%;
+      }
       astro-dev-toolbar {
         display: none !important;
       }
     </style>
   </head>
-  <body>
+  <body data-layout={layout}>
     {
       problem ? (
         <pre data-stylebook-problem style="margin:0;font:12px ui-monospace,monospace;color:#dc2626;white-space:pre-wrap">
