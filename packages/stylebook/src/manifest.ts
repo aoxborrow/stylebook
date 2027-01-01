@@ -10,6 +10,9 @@ export interface ManifestStory {
   id: string;
   // the line its export is written on
   line: number;
+  // the file it is, where a story is a whole file and not an export of a stories file: an
+  // example of an Astro component
+  file?: string;
 }
 
 // one thing a component's variants change: the prop, and the values it takes
@@ -49,10 +52,11 @@ export interface ManifestComponent {
   // component itself
   description?: string;
   // its stories are drawn by the site's server and not in the browser: the stories file imports
-  // an Astro component, which only Astro can render
+  // an Astro component, or the stories are .astro files themselves, which only Astro can render
   renderer?: 'astro';
   // the stories file, from the project's root: components/ui/button.stories.tsx. A component
-  // listed by a tag in its own file (@stylebook) has none, and one shown with the package's own
+  // listed by a tag in its own file (@stylebook) has none, nor has one shown by its examples,
+  // whose stories each name a file of their own. One shown with the package's own
   // stories has the name they are imported by:
   // @aoxborrow/stylebook/stories/base/button.stories.tsx
   path?: string;

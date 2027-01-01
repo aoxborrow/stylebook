@@ -43,7 +43,51 @@ describe('virtual:stylebook', () => {
   });
 });
 
+describe('the examples of Astro components', () => {
+  const root = path.resolve(import.meta.dirname, '../../../examples/astro');
+  const code = async (options: Parameters<typeof stylebook>[0]) => {
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [stylebook({ root, ...options })],
+      server: { middlewareMode: true, ws: false },
+      optimizeDeps: { noDiscovery: true },
+    });
+    try {
+      return (await server.transformRequest('virtual:stylebook'))?.code ?? '';
+    } finally {
+      await server.close();
+    }
+  };
+
+  test('are loaded by a server that draws stories, and by no other', async () => {
+    const example = '/src/components/examples/steps/steps-demo.astro": () =>';
+    expect(await code({ page: '/stylebook', storyPage: '/_stylebook/story' })).toContain(example);
+    expect(await code({ page: true })).toContain('const examples = {}');
+  });
+});
+
 describe('the dependencies Vite bundles at the start', () => {
+  test('have React for the page under a path, for a site with no React of its own', async () => {
+    const root = path.resolve(import.meta.dirname, '../../../examples/astro');
+    const included = async (page?: string) => {
+      const server = await createServer({
+        root,
+        configFile: false,
+        logLevel: 'silent',
+        plugins: [stylebook({ root, page })],
+        server: { middlewareMode: true, ws: false },
+        optimizeDeps: { noDiscovery: true },
+      });
+      const { include } = server.config.optimizeDeps;
+      await server.close();
+      return include ?? [];
+    };
+    expect(await included('/stylebook')).toContain('react/jsx-runtime');
+    expect(await included()).not.toContain('react/jsx-runtime');
+  });
+
   test('are found from the stock stories the project can load, and no others', async () => {
     // the Astro example has nine of the stock components
     const root = path.resolve(import.meta.dirname, '../../../examples/astro');

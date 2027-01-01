@@ -106,8 +106,21 @@ const stockImports = (config: ResolvedConfig, manifest: Manifest, building: bool
     )
     .join(',\n  ');
 
-// virtual:stylebook: the project's styles, the manifest, and the loaders
-function moduleCode(config: ResolvedConfig, manifest: Manifest, building: boolean) {
+// the examples of Astro components that are stories by themselves
+const exampleFiles = (manifest: Manifest) =>
+  manifest.categories
+    .flatMap(category => category.components)
+    .flatMap(component => component.stories)
+    .flatMap(story => (story.file ? [`/${story.file}`] : []));
+
+// virtual:stylebook: the project's styles, the manifest, and the loaders. Only a server that
+// draws stories can import a .astro file, so without one the examples are left out
+function moduleCode(
+  config: ResolvedConfig,
+  manifest: Manifest,
+  building: boolean,
+  drawsStories: boolean
+) {
   const families = config.icons.families
     .map(family => `${JSON.stringify(family.id)}: () => import(${JSON.stringify(family.package)})`)
     .join(',\n  ');
@@ -124,6 +137,7 @@ const stockStories = {
 };
 const patterns = import.meta.glob(${glob(config.patterns, '*.pattern.{tsx,jsx}')});
 const components = ${globOf(componentFiles(manifest))};
+const examples = ${globOf(drawsStories ? exampleFiles(manifest) : [])};
 const customIcons = import.meta.glob(${JSON.stringify(`/${config.icons.dir}/*.{tsx,jsx}`)});
 const pages = ${globOf(manifest.pages.map(page => `/${page.file}`))};
 const families = {
@@ -136,6 +150,7 @@ const load = (files, file) =>
 export const loaders = {
   stories: file => stockStories[file]?.() ?? load(stories, file),
   component: file => load(components, file),
+  example: file => load(examples, file),
   pattern: file => load(patterns, file),
   // a package's exports, or the project's own icons by their files' names: the export of that
   // name, or the default one
@@ -203,6 +218,9 @@ const NEXT_SHIMS: Record<string, string> = {
   'client-only': 'empty.ts',
 };
 
+// what the stylebook's page imports of React
+const REACT = ['react', 'react/jsx-runtime', 'react-dom/client'];
+
 export function stylebook(options: StylebookPluginOptions = {}): Plugin {
   let config: ResolvedConfig;
   let manifest: Manifest | undefined;
@@ -243,7 +261,13 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       building = command === 'build';
       // under a site's own address nothing of the site is changed: the stand-ins below are for
       // a project whose code only Next.js can run, shown by a server of the stylebook's own
-      if (options.page !== true) return { optimizeDeps: { entries } };
+      if (options.page !== true) {
+        // the stylebook's own page runs on React, which is CommonJS: a browser can load it only
+        // once Vite has bundled it. A site's React integration sees to that, and a site with no
+        // React of its own has none
+        const include = options.page ? REACT : [];
+        return { optimizeDeps: { entries, include } };
+      }
       // the stand-ins take the names before anything else resolves them: where the project
       // has Next installed, Vite would otherwise bundle the real module, which doesn't run
       // outside Next
@@ -290,7 +314,7 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       if (options.page && id === staticPage()) return pageHtml(config);
       if (id !== resolved(MODULE)) return undefined;
       if (!manifest) await rescan();
-      return moduleCode(config, manifest as Manifest, building);
+      return moduleCode(config, manifest as Manifest, building, options.storyPage !== undefined);
     },
     configResolved(resolvedConfig) {
       basePath = under ?? resolvedConfig.base.replace(/\/+$/, '');

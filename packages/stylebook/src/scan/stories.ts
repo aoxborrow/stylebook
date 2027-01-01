@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { isHidden, slug, storyId, storyNameFromExport } from '../csf.tsx';
 import type { ManifestCategory, ManifestComponent, ManifestStory } from '../manifest.ts';
-import type { ResolvedConfig } from './config.ts';
+import { shippedStories, type ResolvedConfig } from './config.ts';
 import { componentDescription, storiesComponent, storiesDescription } from './describe.ts';
 import { lineAt, read, SOURCE_FILE, STORIES_FILE, TEST_FILE, walk } from './files.ts';
 import { declaredComponents, exportedNames, readTags, readVariantSets } from './variants.ts';
@@ -34,15 +34,69 @@ const tagsIn = (text: string): string[] =>
     match => match[1]
   );
 
-// the component a stories file is for: the file beside it without .stories, or the stories
-// file itself where there is none
-const componentFile = (root: string, stories: string) => {
-  const base = stories.replace(STORIES_FILE, '');
-  const found = ['.tsx', '.jsx', '.ts', '.js', '.astro', '.css'].find(ending =>
-    fs.existsSync(path.join(root, base + ending))
-  );
-  return found ? base + found : stories;
+const letters = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// what is directly in a folder of the project. One that isn't there has nothing
+export const entries = (root: string, dir: string) => {
+  const full = path.join(root, dir);
+  return fs.existsSync(full) && fs.statSync(full).isDirectory()
+    ? fs.readdirSync(full, { withFileTypes: true })
+    : [];
 };
+
+// the file of a component that is a folder, as an Astro component of several parts is, since a
+// .astro file holds one: the part named as the folder is (dialog/dialog.astro, or
+// dialog/Dialog.astro), or else its index
+export function folderFile(root: string, dir: string): string | undefined {
+  const files = entries(root, dir)
+    .filter(entry => entry.isFile())
+    .map(entry => entry.name);
+  const name = letters(path.posix.basename(dir));
+  const found =
+    files.find(file => file.endsWith('.astro') && letters(file.slice(0, -6)) === name) ??
+    files.find(file => /^index\.[jt]sx?$/.test(file));
+  return found && path.posix.join(dir, found);
+}
+
+// the component at a place in the project: a file of that name, or a folder of its parts
+function fileAt(root: string, base: string): string | undefined {
+  const ending = ['.tsx', '.jsx', '.ts', '.js', '.astro', '.css'].find(candidate =>
+    fs.existsSync(path.join(root, base + candidate))
+  );
+  return ending ? base + ending : folderFile(root, base);
+}
+
+// the component a stories file is for: the one beside it, by its name without .stories, or the
+// stories file itself where there is none
+const componentFile = (root: string, stories: string) =>
+  fileAt(root, stories.replace(STORIES_FILE, '')) ?? stories;
+
+// what a source imports, or passes on: the names after from, a line each or over several
+const importsOf = (source: string) =>
+  [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]);
+
+type Aliases = Pick<ResolvedConfig, 'alias' | 'aliasDir'>;
+
+// whether a file imports an Astro component: a .astro file by its own name, or by a module of
+// the project that passes one on, as the index of a folder of parts does
+// ('@/components/ui/dialog')
+function importsAstro(root: string, file: string, source: string, aliases: Aliases): boolean {
+  return importsOf(source).some(specifier => {
+    if (specifier.endsWith('.astro')) return true;
+    const base = specifier.startsWith(aliases.alias)
+      ? path.posix.join(aliases.aliasDir, specifier.slice(aliases.alias.length))
+      : specifier.startsWith('.')
+        ? path.posix.join(path.posix.dirname(file), specifier)
+        : undefined;
+    if (base === undefined) return false;
+    const module = ['.ts', '.js', '/index.ts', '/index.js']
+      .map(ending => base + ending)
+      .find(candidate => fs.existsSync(path.join(root, candidate)));
+    return (
+      module !== undefined && importsOf(read(root, module)).some(name => name.endsWith('.astro'))
+    );
+  });
+}
 
 // a stories file as a component of the stylebook, read from its text: the page loads the module
 // itself only when it shows it. Its variants are read from the component's own file, unless
@@ -53,7 +107,8 @@ export function readComponent(
   source: string,
   variants = true,
   // the component's file, where it isn't the one beside the stories file
-  component?: string
+  component?: string,
+  aliases: Aliases = { alias: '@/', aliasDir: '' }
 ): ManifestComponent {
   // the file's title is the one title in it with a slash ('Layout/AccountCard'), or else the
   // first title, or else the file's name
@@ -87,7 +142,7 @@ export function readComponent(
     storiesDescription(source) ??
     (ownSource && componentDescription(ownSource, storiesComponent(source) ?? name));
   // a stories file that imports an Astro component is for the server to draw
-  const astro = /\bfrom\s+['"][^'"]+\.astro['"]/.test(source);
+  const astro = importsAstro(root, file, source, aliases);
   return {
     slug: slug(title),
     name,
@@ -134,10 +189,6 @@ export function readTagged(file: string, source: string): ManifestComponent | un
         : [{ component: main, name: '', source: file, dimensions: [], sample }],
   };
 }
-
-// what a stories file imports: the names after from, a line each or over several
-const importsOf = (source: string) =>
-  [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]);
 
 const ENDINGS = ['.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts'];
 
@@ -192,6 +243,73 @@ export function stockComponents(
     });
 }
 
+// the components of a folder of examples, each with its examples as its stories. An Astro
+// component of several parts is put together in markup, so an example of one is a .astro file,
+// and a library can hand out its own: fulldev/ui installs examples/dialog/dialog-demo.astro.
+// A component with a stories file has said what to show, and its examples are left out.
+// An example has no title to read. The component's own file can give one (@stylebook), and a
+// component of shadcn's otherwise takes the title and the description the package's stories give
+// the one of that name
+export function exampleComponents(
+  config: ResolvedConfig,
+  listed: ManifestComponent[]
+): ManifestComponent[] {
+  const { root, examples, stock } = config;
+  const taken = new Set(listed.map(component => component.file));
+  const shipped = shippedStories(root);
+  return entries(root, examples)
+    .filter(entry => entry.isDirectory())
+    .flatMap(({ name }) => {
+      const files = walk(root, path.posix.join(examples, name))
+        .filter(file => file.endsWith('.astro'))
+        .sort();
+      if (files.length === 0) return [];
+      const file =
+        fileAt(root, path.posix.join(stock, name)) ??
+        fileAt(root, path.posix.join(path.posix.dirname(examples), name)) ??
+        files[0];
+      if (taken.has(file)) return [];
+      const known = shipped && path.join(shipped, `${name}.stories.tsx`);
+      const model =
+        known && fs.existsSync(known)
+          ? readComponent(root, `${name}.stories.tsx`, fs.readFileSync(known, 'utf8'), false)
+          : undefined;
+      const label = (text: string) => storyNameFromExport(text.replace(/[-_]+(.)/g, upper));
+      const { title: tagged } = readTags(read(root, file));
+      const title =
+        (tagged?.includes('/') === false ? `${tagged}/${label(name)}` : tagged) ??
+        model?.title ??
+        label(name);
+      const parts = title.split('/');
+      return [
+        {
+          slug: slug(title),
+          name: parts.at(-1) ?? title,
+          title,
+          ...(model?.description && { description: model.description }),
+          renderer: 'astro' as const,
+          category: parts.length > 1 ? parts[0] : UNCATEGORIZED,
+          file,
+          stories: files.map(example => {
+            // dialog-demo.astro, of the folder dialog, is Demo
+            const own = path.posix.basename(example, '.astro');
+            const short = own.startsWith(`${name}-`) ? own.slice(name.length + 1) : own;
+            return {
+              exportName: 'default',
+              name: label(short),
+              id: storyId(title, label(short)),
+              line: 1,
+              file: example,
+            };
+          }),
+          variants: [],
+        },
+      ];
+    });
+}
+
+const upper = (_: string, letter: string) => letter.toUpperCase();
+
 export const storiesFiles = (config: ResolvedConfig) =>
   [...new Set(config.stories.flatMap(dir => walk(config.root, dir)))]
     .filter(file => STORIES_FILE.test(file))
@@ -202,7 +320,9 @@ export const storiesFiles = (config: ResolvedConfig) =>
 export function scanComponents(config: ResolvedConfig): ManifestComponent[] {
   const compare = compareCategories(config.categories);
   const withStories = storiesFiles(config)
-    .map(file => readComponent(config.root, file, read(config.root, file), config.variants))
+    .map(file =>
+      readComponent(config.root, file, read(config.root, file), config.variants, undefined, config)
+    )
     .filter(component => component.stories.length > 0);
   // a file with stories is listed by them, whatever tag it carries
   const listed = new Set(withStories.map(component => component.file));
@@ -210,7 +330,8 @@ export function scanComponents(config: ResolvedConfig): ManifestComponent[] {
     .filter(file => SOURCE_FILE.test(file) && !STORIES_FILE.test(file) && !TEST_FILE.test(file))
     .filter(file => !listed.has(file))
     .flatMap(file => readTagged(file, read(config.root, file)) ?? []);
-  return [...withStories, ...tagged, ...stockComponents(config, [...withStories, ...tagged])].sort(
+  const own = [...withStories, ...tagged];
+  return [...own, ...exampleComponents(config, own), ...stockComponents(config, own)].sort(
     (a, b) => compare(a.category, b.category) || a.name.localeCompare(b.name)
   );
 }
