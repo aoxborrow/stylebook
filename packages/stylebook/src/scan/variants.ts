@@ -220,12 +220,18 @@ export function exportedNames(source: string): Set<string> {
 //                                            no slash it is the category, and the component
 //                                            names it
 //   // @sample Fixed                         the text put inside it
-export function readTags(source: string): { title?: string; sample?: string } {
+//   // @description A small label.           what it is, which bejamas/ui writes in each of its
+//                                            components
+export function readTags(source: string): {
+  title?: string;
+  sample?: string;
+  description?: string;
+} {
   const tag = (name: string) =>
     new RegExp(`^\\s*(?://|/?\\*+)\\s*@${name}[ \\t]+([^\\n]+?)\\s*(?:\\*/)?$`, 'm').exec(
       source
     )?.[1];
-  return { title: tag('stylebook'), sample: tag('sample') };
+  return { title: tag('stylebook'), sample: tag('sample'), description: tag('description') };
 }
 
 // where a name used as `<Name.Part>` comes from: the module its import names

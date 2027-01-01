@@ -341,6 +341,15 @@ describe('Astro components kept in folders', () => {
     }
   });
 
+  test('say what they are in their own file, where shadcn has no component of the name', () => {
+    const marquee = {
+      'src/components/ui/marquee/Marquee.astro':
+        '---\n/**\n * @component Marquee\n * @description Scrolls its content sideways.\n */\n---\n<div><slot /></div>\n',
+      'src/components/examples/marquee/marquee-demo.astro': '<p>Hi</p>\n',
+    };
+    expect(scanned(marquee)[0].description).toBe('Scrolls its content sideways.');
+  });
+
   test('are found by a file named in capitals too, as bejamas/ui names them', () => {
     const [component] = scanned({
       'src/components/ui/dropdown-menu/index.ts': `export { default as DropdownMenu } from './DropdownMenu.astro';\n`,

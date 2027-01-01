@@ -44,6 +44,18 @@ function isWithin(element: HTMLElement, box: DOMRect): boolean {
   return box.top >= outer.top && box.bottom <= outer.bottom;
 }
 
+// one inside a box of the story's that hides what goes past it is seen in that box alone, which
+// the body's height has already: the panel of a menu drawn in a picture of a phone
+function isClipped(element: HTMLElement, view: Window): boolean {
+  const { body } = element.ownerDocument;
+  let around = element.offsetParent;
+  while (around && around !== body) {
+    if (/hidden|clip|auto|scroll/.test(view.getComputedStyle(around).overflow)) return true;
+    around = around.parentElement;
+  }
+  return false;
+}
+
 // the height an element would take with nothing in it cut short
 function wanted(element: Element, height: number): number {
   const cut = [element, ...element.querySelectorAll('*')].map(
@@ -75,7 +87,7 @@ export function frameHeight(
     } else if (atRest.has(element)) {
       // one fixed to the page's end moves as the frame does, so only its own height counts
       height = Math.max(height, fixed ? box.height : box.bottom);
-    } else if (!isWithin(element, box)) {
+    } else if (!isWithin(element, box) && !isClipped(element, view)) {
       // under the story, where there is room for it whatever it was opened from
       if (!seen.has(element)) {
         // offsetHeight leaves out the scale of an opening animation

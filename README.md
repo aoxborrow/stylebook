@@ -308,11 +308,15 @@ dialog has here.
 - **Leave the examples out of the site's CSS**, as in the two stylesheets above. All 50 sets add
   about 15 KB to it (3 KB zipped).
 - **[bejamas/ui](https://ui.bejamas.com)** keeps its components the same way, and its installer
-  has no examples. Write your own in the same folders, or stories files.
+  has no examples. Write your own in the same folders, or stories files: the comment at the top
+  of each component has some to copy, under `@preview` and `@examples`. An example of a toast
+  needs a `<Toast />` in it, since each story is a page of its own. Five of its components are
+  not shadcn's (date, hamburger menu, link group, marquee, sticky surface) and are listed under
+  Uncategorized until their files have [a `@stylebook` tag](#stories).
 
 This was tried with all 50 sets of fulldev's examples, 331 stories, with dialogs, menus, a
-select, a sheet, a drawer and a toast opened in the browser; and with three components of
-bejamas's.
+select, a sheet, a drawer and a toast opened in the browser; and with all 46 components of
+bejamas's, the 183 examples in their comments as stories, and everything that opens opened.
 
 #### With Preact
 
@@ -546,6 +550,7 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
   `examples` names another.
 - **The title** is the one shadcn's component of that name has here. Any other component gives its
   category in its own file, with [the `@stylebook` tag](#stories) in a comment: `// @stylebook Data display`.
+  Its description is the text of a `@description` tag there.
 - **A stories file wins.** A component with one has its stories and not its examples.
 - **The width.** A component of shadcn's is shown at its own width, with at least 24rem for a
   field that would fill the page, and on the left, where the other stories are. One that the
