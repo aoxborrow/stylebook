@@ -68,8 +68,12 @@ export function staticRoutes(manifest: Manifest): string[] {
     ...manifest.pages.map(pageHref),
   ];
 }
-const glob = (dirs: string[], pattern: string) =>
-  JSON.stringify([...dirs.map(dir => `/${dir}/**/${pattern}`), '!**/node_modules/**']);
+const glob = (dirs: string[], pattern: string, but: string[] = []) =>
+  JSON.stringify([
+    ...dirs.map(dir => `/${dir}/**/${pattern}`),
+    '!**/node_modules/**',
+    ...but.map(file => `!/${file}`),
+  ]);
 
 // an import of each of a list of files, by its path. Vite refuses a list with nothing in it
 const globOf = (files: string[]) =>
@@ -113,8 +117,17 @@ const exampleFiles = (manifest: Manifest) =>
     .flatMap(component => component.stories)
     .flatMap(story => (story.file ? [`/${story.file}`] : []));
 
-// virtual:stylebook: the project's styles, the manifest, and the loaders. Only a server that
-// draws stories can import a .astro file, so without one the examples are left out
+// the stories files of Astro components
+const astroStories = (manifest: Manifest) =>
+  manifest.categories
+    .flatMap(category => category.components)
+    .flatMap(({ renderer, path: file }) =>
+      renderer === 'astro' && file && !file.endsWith('.astro') ? [file] : []
+    );
+
+// virtual:stylebook: the project's styles, the manifest, and the loaders. What only a server
+// that draws stories can load, the examples and the stories of Astro components, is left out of
+// any other: Astro doesn't reload the page for an edit to a file that the browser's code names
 function moduleCode(
   config: ResolvedConfig,
   manifest: Manifest,
@@ -129,7 +142,7 @@ ${config.setup ? `import * as setup from ${JSON.stringify(`/${config.setup}`)};`
 
 export const manifest = ${JSON.stringify(manifest)};
 
-const stories = import.meta.glob(${glob(config.stories, '*.stories.{tsx,jsx,ts,js}')});
+const stories = import.meta.glob(${glob(config.stories, '*.stories.{tsx,jsx,ts,js}', drawsStories ? [] : astroStories(manifest))});
 // the package's own stories, for the stock components shown with them: each by the name the
 // manifest gives it
 const stockStories = {
@@ -309,12 +322,17 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
         return this.resolve(id, from, { skipSelf: true });
       },
     },
-    async load(id) {
+    async load(id, request) {
       if (id === resolved(ENTRY)) return entryCode(building, basePath, options.storyPage);
       if (options.page && id === staticPage()) return pageHtml(config);
       if (id !== resolved(MODULE)) return undefined;
       if (!manifest) await rescan();
-      return moduleCode(config, manifest as Manifest, building, options.storyPage !== undefined);
+      return moduleCode(
+        config,
+        manifest as Manifest,
+        building,
+        !!options.storyPage && !!request?.ssr
+      );
     },
     configResolved(resolvedConfig) {
       basePath = under ?? resolvedConfig.base.replace(/\/+$/, '');

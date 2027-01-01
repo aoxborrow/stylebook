@@ -20,15 +20,21 @@ vi.stubGlobal(
 describe('what loads as it comes near', () => {
   const loaded: string[] = [];
   const places = new Map<string, Element>();
+  const unloaded: string[] = [];
   const done = new Map<string, () => void>();
-  const put = (name: string, top: number) => {
+  const gone: (() => void)[] = [];
+  const put = (name: string, top: number, isUsed = () => false) => {
     const place = document.createElement('div');
     place.getBoundingClientRect = () => ({ top, bottom: top + 40, height: 40 }) as DOMRect;
     places.set(name, place);
-    done.set(
-      name,
-      whenNear(place, () => loaded.push(name))
-    );
+    const turn = whenNear({
+      place,
+      load: () => loaded.push(name),
+      unload: () => unloaded.push(name),
+      isUsed,
+    });
+    done.set(name, turn.loaded);
+    gone.push(turn.gone);
   };
   const near = (names: string[], isIntersecting = true) =>
     tell(names.map(name => ({ target: places.get(name)!, isIntersecting })));
@@ -36,11 +42,12 @@ describe('what loads as it comes near', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     loaded.length = 0;
+    unloaded.length = 0;
     places.clear();
     done.clear();
   });
   afterEach(() => {
-    for (const leave of done.values()) leave();
+    for (const leave of gone.splice(0)) leave();
     vi.useRealTimers();
   });
 
@@ -88,5 +95,23 @@ describe('what loads as it comes near', () => {
     expect(loaded).toEqual(['a', 'b']);
     vi.advanceTimersByTime(5000);
     expect(loaded).toEqual(['a', 'b', 'c']);
+  });
+
+  test('unloads the farthest past thirty, but for what is near or in use, and loads it again', () => {
+    const names = Array.from({ length: 33 }, (_, index) => `story ${String(index)}`);
+    for (const [index, name] of names.entries()) put(name, index * 5000, () => index === 32);
+    for (const name of names) {
+      near([name]);
+      done.get(name)?.();
+      // the first stays near
+      if (name !== 'story 0') near([name], false);
+    }
+    expect(unloaded).toHaveLength(3);
+    expect(unloaded).not.toContain('story 0');
+    expect(unloaded).not.toContain('story 32');
+    const [again] = unloaded;
+    loaded.length = 0;
+    near([again]);
+    expect(loaded).toEqual([again]);
   });
 });

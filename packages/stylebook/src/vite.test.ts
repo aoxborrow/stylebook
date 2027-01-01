@@ -43,9 +43,9 @@ describe('virtual:stylebook', () => {
   });
 });
 
-describe('the examples of Astro components', () => {
+describe('the examples and stories of Astro components', () => {
   const root = path.resolve(import.meta.dirname, '../../../examples/astro');
-  const code = async (options: Parameters<typeof stylebook>[0]) => {
+  const code = async (options: Parameters<typeof stylebook>[0], ssr = true) => {
     const server = await createServer({
       root,
       configFile: false,
@@ -55,16 +55,28 @@ describe('the examples of Astro components', () => {
       optimizeDeps: { noDiscovery: true },
     });
     try {
-      return (await server.transformRequest('virtual:stylebook'))?.code ?? '';
+      return (await server.transformRequest('virtual:stylebook', { ssr }))?.code ?? '';
     } finally {
       await server.close();
     }
   };
+  const example = 'steps-demo.astro": () =>';
+  const stories = 'Callout.stories.ts": () =>';
 
   test('are loaded by a server that draws stories, and by no other', async () => {
-    const example = '/src/components/examples/steps/steps-demo.astro": () =>';
     expect(await code({ page: '/stylebook', storyPage: '/_stylebook/story' })).toContain(example);
-    expect(await code({ page: true })).toContain('const examples = {}');
+    expect(await code({ page: '/stylebook', storyPage: '/_stylebook/story' })).toContain(stories);
+    expect(await code({ page: true })).not.toContain(example);
+    expect(await code({ page: true })).not.toContain(stories);
+  });
+
+  test("are not named in the browser's code, where Astro would not reload for an edit", async () => {
+    const browser = await code({ page: '/stylebook', storyPage: '/_stylebook/story' }, false);
+    expect(browser).toContain('export const manifest');
+    expect(browser).not.toContain(example);
+    expect(browser).not.toContain(stories);
+    // the stories it draws itself
+    expect(browser).toContain('PlanCard.stories.tsx": () =>');
   });
 });
 

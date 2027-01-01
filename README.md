@@ -548,12 +548,15 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
   category in its own file, with [the `@stylebook` tag](#stories) in a comment: `// @stylebook Data display`.
 - **A stories file wins.** A component with one has its stories and not its examples.
 - **The width.** A component of shadcn's is shown at its own width, with at least 24rem for a
-  field that would fill the page. One that the package's own stories give the page's width (a
-  table, an alert), one of the site's own, and an example with a `<main>` in it have all of it.
+  field that would fill the page, and on the left, where the other stories are. One that the
+  package's own stories give the page's width (a table, an empty state), one of the site's own,
+  and an example with a `<main>` in it have all of it.
   An example whose outermost element has a `max-w-` class keeps to that.
 - **The frame grows** for what opens over the page, and goes back when it closes.
 - **A story loads as it is scrolled to**, two at a time, so the first ones show quickly
-  however many the page has.
+  however many the page has. Past about thirty, the ones farthest away are unloaded, and load
+  again when they are scrolled back to: each holds a connection to the dev server, and a
+  browser allows 255 over all of its tabs.
 
 No component of these kinds has generated variants.
 

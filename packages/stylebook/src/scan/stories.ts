@@ -308,9 +308,11 @@ export function exampleComponents(
       const known = shipped && path.join(shipped, `${name}.stories.tsx`);
       const source = known && fs.existsSync(known) ? fs.readFileSync(known, 'utf8') : undefined;
       const model = source ? readComponent(root, `${name}.stories.tsx`, source, false) : undefined;
-      // the package's stories say which of them are to have the page's width, as a table is. A
-      // component they don't know may be a whole section of a page
-      const centered = source && !/\blayout:\s*['"](?:padded|fullscreen)['"]/.test(source);
+      // the package's stories say which of them are to have the page's width, as a table is. One
+      // they give it and then a max-w- to, as an accordion, isn't wide itself. A component they
+      // don't know may be a whole section of a page
+      const wide = /\blayout:\s*['"](?:padded|fullscreen)['"]/;
+      const centered = source && (!wide.test(source) || /\bmax-w-/.test(source));
       const label = (text: string) => storyNameFromExport(text.replace(/[-_]+(.)/g, upper));
       const { title: tagged } = readTags(read(root, file));
       const title =
