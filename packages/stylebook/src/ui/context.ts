@@ -79,6 +79,7 @@ const namedPlace = () => {
 // already on it: what loads as it comes near the window is then what is near that place, and not
 // the top of the page. Stories go on loading after that, and push the place down where the page
 // was too short to bring it to the top, so the page keeps to it until the reader scrolls
+// or uses a story
 export function useScrollToHash(ready: boolean) {
   const stay = useRef<() => void>(undefined);
   useEffect(() => {
@@ -86,6 +87,8 @@ export function useScrollToHash(ready: boolean) {
     let at = { top: 0, height: 0 };
     const look = () => ({ top: window.scrollY, height: document.documentElement.scrollHeight });
     stay.current = () => {
+      // a menu opened in a story makes the page taller too, and it stays where it was opened
+      if (document.activeElement instanceof HTMLIFrameElement) held = false;
       const place = held && namedPlace();
       if (!place) return;
       place.scrollIntoView();

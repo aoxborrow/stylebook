@@ -59,4 +59,15 @@ describe('the place an address names', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(went).toHaveBeenCalledTimes(2);
   });
+
+  test('is let go of where the reader uses a story, which grows as its menu opens', () => {
+    renderHook(() => useScrollToHash(true));
+    went.mockClear();
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    frame.focus();
+    expect(document.activeElement).toBe(frame);
+    resized();
+    expect(went).not.toHaveBeenCalled();
+  });
 });
