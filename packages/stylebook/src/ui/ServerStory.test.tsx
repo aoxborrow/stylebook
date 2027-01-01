@@ -21,19 +21,19 @@ const story = (
 
 // what jsdom has none of: told by the test that the story has come near the window
 let comeNear = () => {};
-beforeEach(() => {
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-        comeNear = () => callback([{ isIntersecting: true }]);
-      }
-      observe() {}
-      disconnect() {}
+vi.stubGlobal(
+  'IntersectionObserver',
+  class {
+    callback: (changes: { target: Element; isIntersecting: boolean }[]) => void;
+    constructor(callback: (changes: { target: Element; isIntersecting: boolean }[]) => void) {
+      this.callback = callback;
     }
-  );
-});
-afterEach(() => vi.unstubAllGlobals());
+    observe(target: Element) {
+      comeNear = () => this.callback([{ target, isIntersecting: true }]);
+    }
+    unobserve() {}
+  }
+);
 
 describe('ServerStory', () => {
   test("is a frame of the server's page for the story, in the page's theme", () => {

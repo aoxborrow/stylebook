@@ -1,87 +1,92 @@
 import { whenNear } from './near.ts';
 
 // jsdom has no IntersectionObserver: this one is told what is near
-let observers: { place: Element; tell: (near: boolean) => void }[] = [];
-class Observer {
-  callback: IntersectionObserverCallback;
-  constructor(callback: IntersectionObserverCallback) {
-    this.callback = callback;
+let tell: (changes: { target: Element; isIntersecting: boolean }[]) => void;
+vi.stubGlobal(
+  'IntersectionObserver',
+  class {
+    constructor(callback: typeof tell) {
+      tell = callback;
+    }
+    observe() {
+      /* told by the tests */
+    }
+    unobserve() {
+      /* nothing is watched */
+    }
   }
-  observe(place: Element) {
-    observers.push({
-      place,
-      tell: isIntersecting =>
-        this.callback(
-          [{ isIntersecting } as IntersectionObserverEntry],
-          this as unknown as IntersectionObserver
-        ),
-    });
-  }
-  disconnect() {
-    /* nothing is watched */
-  }
-}
+);
 
 describe('what loads as it comes near', () => {
   const loaded: string[] = [];
+  const places = new Map<string, Element>();
   const done = new Map<string, () => void>();
   const put = (name: string, top: number) => {
     const place = document.createElement('div');
     place.getBoundingClientRect = () => ({ top, bottom: top + 40, height: 40 }) as DOMRect;
-    const leave = whenNear(place, () => loaded.push(name));
-    done.set(name, leave);
-    return observers.find(observer => observer.place === place)!.tell;
+    places.set(name, place);
+    done.set(
+      name,
+      whenNear(place, () => loaded.push(name))
+    );
   };
+  const near = (names: string[], isIntersecting = true) =>
+    tell(names.map(name => ({ target: places.get(name)!, isIntersecting })));
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal('IntersectionObserver', Observer);
-    observers = [];
     loaded.length = 0;
+    places.clear();
     done.clear();
   });
   afterEach(() => {
     for (const leave of done.values()) leave();
-    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
   test('waits until it is near, two at a time', () => {
-    const tell = ['a', 'b', 'c'].map((name, index) => put(name, index * 100));
+    put('a', 0);
+    put('b', 100);
+    put('c', 200);
     expect(loaded).toEqual([]);
-    for (const near of tell) near(true);
+    near(['a', 'b', 'c']);
     expect(loaded).toEqual(['a', 'b']);
     done.get('a')?.();
     expect(loaded).toEqual(['a', 'b', 'c']);
   });
 
   test('takes the nearest first: in the window from the top, then below it, then above', () => {
-    const [x, y, above, below, inside] = [
-      put('x', 0),
-      put('y', 0),
-      put('above', -400),
-      put('below', window.innerHeight + 50),
-      put('inside', 300),
-    ];
-    for (const near of [x, y, above, below, inside]) near(true);
-    for (const name of ['x', 'y', 'inside', 'below']) done.get(name)?.();
-    expect(loaded).toEqual(['x', 'y', 'inside', 'below', 'above']);
+    // in the order of the page, as an observer tells of them where a link opens the middle of it
+    put('far above', -500);
+    put('above', -400);
+    put('first', 0);
+    put('second', 300);
+    put('below', window.innerHeight + 50);
+    near(['far above', 'above', 'first', 'second', 'below']);
+    expect(loaded).toEqual(['first', 'second']);
+    for (const name of ['first', 'second', 'below']) done.get(name)?.();
+    expect(loaded).toEqual(['first', 'second', 'below', 'above', 'far above']);
   });
 
   test('leaves out what was scrolled past before its turn, until it is near again', () => {
-    const [x, y, passed] = [put('x', 0), put('y', 0), put('passed', 100)];
-    for (const near of [x, y, passed]) near(true);
-    passed(false);
-    done.get('x')?.();
-    expect(loaded).toEqual(['x', 'y']);
-    passed(true);
-    expect(loaded).toEqual(['x', 'y', 'passed']);
+    put('a', 0);
+    put('b', 50);
+    put('passed', 100);
+    near(['a', 'b', 'passed']);
+    near(['passed'], false);
+    done.get('a')?.();
+    expect(loaded).toEqual(['a', 'b']);
+    near(['passed']);
+    expect(loaded).toEqual(['a', 'b', 'passed']);
   });
 
   test('is not held up for good by what never finishes', () => {
-    for (const near of [put('x', 0), put('y', 0), put('z', 0)]) near(true);
-    expect(loaded).toEqual(['x', 'y']);
+    put('a', 0);
+    put('b', 50);
+    put('c', 100);
+    near(['a', 'b', 'c']);
+    expect(loaded).toEqual(['a', 'b']);
     vi.advanceTimersByTime(5000);
-    expect(loaded).toEqual(['x', 'y', 'z']);
+    expect(loaded).toEqual(['a', 'b', 'c']);
   });
 });

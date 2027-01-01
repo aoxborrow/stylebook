@@ -39,28 +39,45 @@ function leave(entry: Waiting) {
   if (loading.delete(entry)) next();
 }
 
+const watched = new Map<Element, Waiting>();
+let watcher: IntersectionObserver | undefined;
+
+// one observer for every place, which is told of all that have come near together. With one
+// each, the first to be told would take the turns of what is in the window
+const watch = () =>
+  (watcher ??= new IntersectionObserver(
+    changes => {
+      for (const { target, isIntersecting } of changes) {
+        const entry = watched.get(target);
+        if (!entry) continue;
+        // a place scrolled past before its turn waits until it is near again
+        if (isIntersecting) waiting.add(entry);
+        else waiting.delete(entry);
+      }
+      next();
+    },
+    { rootMargin: `${String(AHEAD)}px 0px` }
+  ));
+
+function unwatch(place: Element) {
+  watched.delete(place);
+  watcher?.unobserve(place);
+}
+
 // calls load once the place is near and its turn has come. What it gives back is called when the
 // loading is over, or the place is gone, and lets the next one in
 export function whenNear(place: Element, load: () => void): () => void {
   const entry = {
     place,
     load: () => {
-      observer.disconnect();
+      unwatch(place);
       load();
     },
   };
-  // a place scrolled past before its turn waits until it is near again
-  const observer = new IntersectionObserver(
-    entries => {
-      if (entries.at(-1)?.isIntersecting) waiting.add(entry);
-      else waiting.delete(entry);
-      next();
-    },
-    { rootMargin: `${String(AHEAD)}px 0px` }
-  );
-  observer.observe(place);
+  watched.set(place, entry);
+  watch().observe(place);
   return () => {
-    observer.disconnect();
+    if (watched.get(place) === entry) unwatch(place);
     leave(entry);
   };
 }
