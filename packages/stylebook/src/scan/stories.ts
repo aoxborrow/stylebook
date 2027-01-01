@@ -75,13 +75,42 @@ const componentFile = (root: string, stories: string) =>
 const importsOf = (source: string) =>
   [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]);
 
+interface Brought {
+  specifier: string;
+  // each name as the module it comes from has it, and as this file does. '*' is all of them
+  names: { from: string; as: string }[];
+}
+
+// what a source imports or passes on by name, without what is only a type, which is gone by the
+// time anything runs
+function broughtIn(source: string): Brought[] {
+  const clauses = source.matchAll(
+    /^\s*(?:import|export)\s+(?!type\s+[\w$*{])([^;'"]*?)\s*\bfrom\s+['"]([^'"]+)['"]/gm
+  );
+  return [...clauses].flatMap(([, clause, specifier]) => {
+    const named = /\{([^}]*)\}/.exec(clause)?.[1] ?? '';
+    const names = named
+      .split(',')
+      .map(name => name.trim())
+      .filter(name => name && !/^type\s/.test(name))
+      .map(name => name.split(/\s+as\s+/))
+      .map(([from, as = from]) => ({ from, as }));
+    for (const part of clause.replace(/\{[^}]*\}/, '').split(',')) {
+      const name = part.trim();
+      if (name.startsWith('*')) names.push({ from: '*', as: name.split(/\s+as\s+/)[1] ?? '*' });
+      else if (name) names.push({ from: 'default', as: name });
+    }
+    return names.length > 0 ? [{ specifier, names }] : [];
+  });
+}
+
 type Aliases = Pick<ResolvedConfig, 'alias' | 'aliasDir'>;
 
-// whether a file imports an Astro component: a .astro file by its own name, or by a module of
-// the project that passes one on, as the index of a folder of parts does
-// ('@/components/ui/dialog')
+// whether a file imports an Astro component: a .astro file by its own name, or a component that
+// a module of the project passes on from one, as the index of a folder of parts does
+// ('@/components/ui/dialog'). An index can pass on React components beside it
 function importsAstro(root: string, file: string, source: string, aliases: Aliases): boolean {
-  return importsOf(source).some(specifier => {
+  return broughtIn(source).some(({ specifier, names }) => {
     if (specifier.endsWith('.astro')) return true;
     const base = specifier.startsWith(aliases.alias)
       ? path.posix.join(aliases.aliasDir, specifier.slice(aliases.alias.length))
@@ -92,9 +121,16 @@ function importsAstro(root: string, file: string, source: string, aliases: Alias
     const module = ['.ts', '.js', '/index.ts', '/index.js']
       .map(ending => base + ending)
       .find(candidate => fs.existsSync(path.join(root, candidate)));
-    return (
-      module !== undefined && importsOf(read(root, module)).some(name => name.endsWith('.astro'))
+    if (module === undefined) return false;
+    const index = read(root, module);
+    const astro = new Set(
+      broughtIn(index)
+        .filter(brought => brought.specifier.endsWith('.astro'))
+        .flatMap(brought => brought.names.map(name => name.as))
     );
+    const main = /^\s*export\s+default\s+([\w$]+)/m.exec(index)?.[1];
+    if (main && astro.has(main)) astro.add('default');
+    return names.some(({ from }) => (from === '*' ? astro.size > 0 : astro.has(from)));
   });
 }
 
@@ -331,7 +367,9 @@ export function scanComponents(config: ResolvedConfig): ManifestComponent[] {
     .filter(file => !listed.has(file))
     .flatMap(file => readTagged(file, read(config.root, file)) ?? []);
   const own = [...withStories, ...tagged];
-  return [...own, ...exampleComponents(config, own), ...stockComponents(config, own)].sort(
+  // one shown by its examples needs none of the package's stories
+  const shown = [...own, ...exampleComponents(config, own)];
+  return [...shown, ...stockComponents(config, shown)].sort(
     (a, b) => compare(a.category, b.category) || a.name.localeCompare(b.name)
   );
 }

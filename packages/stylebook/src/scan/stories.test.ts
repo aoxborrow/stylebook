@@ -359,6 +359,30 @@ describe('Astro components kept in folders', () => {
     expect(component.renderer).toBeUndefined();
   });
 
+  test('a React component is not, whatever else its index passes on', () => {
+    const files = {
+      'src/components/kit/Button.tsx': 'export function Dialog() {}\n',
+      'src/components/kit/Callout.astro': '<div><slot /></div>\n',
+      'src/components/dialog.stories.tsx': story('./kit'),
+    };
+    const react = `export { Dialog } from './Button';\n`;
+    const renderer = (index: string) =>
+      scanned({ ...files, 'src/components/kit/index.ts': index })[0].renderer;
+    for (const other of [
+      `export type { Props } from './Callout.astro';\n`,
+      `export { type Props } from './Callout.astro';\n`,
+      `export { default as Callout } from './Callout.astro';\n`,
+    ]) {
+      expect(renderer(react + other)).toBeUndefined();
+    }
+    for (const own of [
+      `export {\n  default as Dialog,\n  type Props,\n} from './Callout.astro';\n`,
+      `import Dialog from './Callout.astro';\nexport { Dialog };\n`,
+    ]) {
+      expect(renderer(own)).toBe('astro');
+    }
+  });
+
   const EXAMPLES = {
     'src/components/examples/dialog/dialog-demo.astro': '<p>Demo</p>\n',
     'src/components/examples/dialog/dialog-no-close-button.astro': '<p>None</p>\n',
@@ -402,6 +426,17 @@ describe('Astro components kept in folders', () => {
     });
     expect(components.map(component => component.stories.map(({ name }) => name))).toEqual([
       ['Open'],
+    ]);
+  });
+
+  test("stand in place of the package's stories for a stock React component", () => {
+    const components = scanned({
+      'components.json': '{ "style": "base-vega", "aliases": { "ui": "@/components/ui" } }',
+      'src/components/ui/separator.tsx': 'export function Separator() {}\n',
+      'src/components/examples/separator/separator-demo.astro': '<hr />\n',
+    });
+    expect(components.map(({ title, stories }) => [title, stories.length])).toEqual([
+      ['Layout/Separator', 1],
     ]);
   });
 

@@ -8,6 +8,7 @@ function put(element: HTMLElement, top: number, height: number, content = height
   Object.defineProperties(element, {
     scrollHeight: { value: content, configurable: true },
     clientHeight: { value: height, configurable: true },
+    offsetHeight: { value: height, configurable: true },
   });
 }
 
@@ -63,6 +64,38 @@ describe("a story's frame", () => {
     put(pinned, 20, 76);
     window.innerHeight = 200;
     expect(frameHeight(document, atRest, BODY)).toBe(BODY + 76 + 16);
+  });
+});
+
+// the frame is made as tall as it is told and what is open answers, until nothing changes
+describe('what is open and sized by the frame', () => {
+  afterEach(() => document.body.replaceChildren());
+  const settle = (position: 'fixed' | 'absolute', heightIn: (frame: number) => number) => {
+    document.body.replaceChildren();
+    window.innerHeight = BODY;
+    const seen = new WeakMap<Element, number>();
+    const element = over(position, 0, heightIn(BODY));
+    const heights: number[] = [];
+    for (let round = 0; round < 30; round++) {
+      put(element, 0, heightIn(window.innerHeight));
+      window.innerHeight = frameHeight(document, none, BODY, seen);
+      heights.push(window.innerHeight);
+    }
+    return heights;
+  };
+
+  test('stops growing, covering the page or short of its edges', () => {
+    for (const position of ['fixed', 'absolute'] as const) {
+      for (const edge of [0, 32]) {
+        const heights = settle(position, frame => frame - edge);
+        expect(new Set(heights.slice(20)).size).toBe(1);
+        expect(heights[29]).toBeLessThanOrEqual(BODY + 400 + 16);
+      }
+    }
+  });
+
+  test('has all of its height where that is its own', () => {
+    expect(settle('absolute', () => 600).slice(1)).toEqual(Array(29).fill(BODY + 600 + 16));
   });
 });
 

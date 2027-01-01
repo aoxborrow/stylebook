@@ -65,7 +65,8 @@ export function findOrphans(config: ResolvedConfig, sources = readSources(config
     const names = [own, `${own}/index`, ...(inParts ? [folder, `${folder}/index`] : [])];
     if (own.endsWith('/index')) names.push(folder);
     return imports.some(
-      ({ file: name, by }) => names.includes(name) && !(inParts && by.startsWith(`${folder}/`))
+      ({ file: name, by }) =>
+        names.includes(name) && !(inParts && withoutEnding(by) === `${folder}/index`)
     );
   };
   return scanComponents(config)

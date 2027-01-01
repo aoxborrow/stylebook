@@ -51,8 +51,16 @@ function wanted(element: Element, height: number): number {
   return Math.max(height, Math.min(full, ROOM));
 }
 
-// body is the height of the page's body, without what of it only follows the frame
-export function frameHeight(page: Document, atRest: Set<Element>, body: number): number {
+// body is the height of the page's body, without what of it only follows the frame. seen keeps
+// the height each open element had when it was first measured, from one call to the next: one
+// taller than the frame then has a height of its own, and is given all of it. Any other may be
+// sized by the frame (inset-0, or a part of 100svh), and would grow with it without end
+export function frameHeight(
+  page: Document,
+  atRest: Set<Element>,
+  body: number,
+  seen = new WeakMap<Element, number>()
+): number {
   const view = page.defaultView;
   let height = body;
   if (!view) return Math.ceil(height);
@@ -67,7 +75,12 @@ export function frameHeight(page: Document, atRest: Set<Element>, body: number):
       height = Math.max(height, fixed ? box.height : box.bottom);
     } else if (!isWithin(element, box)) {
       // under the story, where there is room for it whatever it was opened from
-      const own = wanted(element, box.height);
+      if (!seen.has(element)) {
+        // offsetHeight leaves out the scale of an opening animation
+        seen.set(element, element.offsetHeight > view.innerHeight ? element.offsetHeight : 0);
+      }
+      const most = Math.max(ROOM, seen.get(element) ?? 0);
+      const own = Math.min(wanted(element, box.height), most);
       if (own > 1) height = Math.max(height, body + own + GAP);
     }
   }
@@ -98,9 +111,10 @@ export function watchFrame(page: Document, tell: (height: number) => void): () =
   if (!view) return () => undefined;
   const atRest = overAtRest(page);
   const own = followedHeight();
+  const seen = new WeakMap<Element, number>();
   const measure = () => {
     const body = own(page.body.getBoundingClientRect().height, view.innerHeight);
-    tell(frameHeight(page, atRest, body));
+    tell(frameHeight(page, atRest, body, seen));
   };
   let asked = 0;
   const ask = () => {

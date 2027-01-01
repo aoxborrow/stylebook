@@ -110,7 +110,14 @@ describe('check', () => {
       'pages/index.astro': `---\nimport { Logo } from '@/components/icons';\nimport { Steps } from '@/components/steps';\n---\n<Steps />\n`,
     });
     expect(checkResolved(resolveConfig(used))).toEqual([]);
-    for (const root of [unused, used]) fs.rmSync(root, { recursive: true });
+    // by a part of the same folder, which the site uses
+    const beside = project({
+      ...files,
+      'components/steps/wizard.astro': `---\nimport Steps from './steps.astro';\n---\n<Steps />\n`,
+      'pages/index.astro': `---\nimport { Logo } from '@/components/icons';\nimport Wizard from '@/components/steps/wizard.astro';\n---\n<Wizard />\n`,
+    });
+    expect(checkResolved(resolveConfig(beside))).toEqual([]);
+    for (const root of [unused, used, beside]) fs.rmSync(root, { recursive: true });
   });
 
   test('a stock component in a folder needs stories or examples, and a category', () => {
