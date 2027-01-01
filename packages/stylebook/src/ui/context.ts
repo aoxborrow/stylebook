@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ComponentType } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import type { StoriesModule } from '../csf.tsx';
 import type { IconGroup, Manifest } from '../manifest.ts';
 
@@ -69,13 +69,50 @@ export function useLoaded<T>(
   return loaded?.id === id ? loaded.values : undefined;
 }
 
+const namedPlace = () => {
+  const id = decodeURIComponent(window.location.hash.slice(1));
+  return id ? document.getElementById(id) : null;
+};
+
 // the address may name a place on the page (#layout-card), and where it sits is known only
 // once what is above it has loaded. The page goes there as it opens too, where the place is
 // already on it: what loads as it comes near the window is then what is near that place, and not
-// the top of the page
+// the top of the page. Stories go on loading after that, and push the place down where the page
+// was too short to bring it to the top, so the page keeps to it until the reader scrolls
 export function useScrollToHash(ready: boolean) {
+  const stay = useRef<() => void>(undefined);
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (id) document.getElementById(id)?.scrollIntoView();
-  }, [ready]);
+    let held = true;
+    let at = { top: 0, height: 0 };
+    const look = () => ({ top: window.scrollY, height: document.documentElement.scrollHeight });
+    stay.current = () => {
+      const place = held && namedPlace();
+      if (!place) return;
+      place.scrollIntoView();
+      at = look();
+    };
+    // the reader has scrolled, where the page has moved by more than it has grown or shrunk: a
+    // wheel over a story's frame is told to the frame alone, so the page's own scrolling is what
+    // shows it
+    const onScroll = () => {
+      const now = look();
+      const grown = now.height - at.height;
+      const moved = now.top - at.top;
+      if (moved < Math.min(0, grown) - 1 || moved > Math.max(0, grown) + 1) held = false;
+    };
+    const onHash = () => {
+      held = true;
+      stay.current?.();
+    };
+    const size = new ResizeObserver(() => stay.current?.());
+    size.observe(document.body);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      size.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, []);
+  useEffect(() => stay.current?.(), [ready]);
 }

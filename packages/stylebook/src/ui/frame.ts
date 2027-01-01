@@ -44,13 +44,13 @@ function isWithin(element: HTMLElement, box: DOMRect): boolean {
   return box.top >= outer.top && box.bottom <= outer.bottom;
 }
 
-// one inside a box of the story's that hides what goes past it is seen in that box alone, which
+// one inside a box of the story's that hides what goes past its foot is seen in that box alone, which
 // the body's height has already: the panel of a menu drawn in a picture of a phone
 function isClipped(element: HTMLElement, view: Window): boolean {
   const { body } = element.ownerDocument;
   let around = element.offsetParent;
   while (around && around !== body) {
-    if (/hidden|clip|auto|scroll/.test(view.getComputedStyle(around).overflow)) return true;
+    if (/hidden|clip|auto|scroll/.test(view.getComputedStyle(around).overflowY)) return true;
     around = around.parentElement;
   }
   return false;

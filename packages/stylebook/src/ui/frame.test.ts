@@ -60,7 +60,11 @@ describe("a story's frame", () => {
     Object.defineProperty(panel, 'offsetParent', { value: bar });
     put(bar, 0, 20);
     expect(frameHeight(document, none, 320)).toBe(320 + 300 + 16);
-    phone.style.overflow = 'hidden';
+    // one that hides what goes past its sides still shows what goes below it
+    phone.style.overflowX = 'clip';
+    phone.style.overflowY = 'visible';
+    expect(frameHeight(document, none, 320)).toBe(320 + 300 + 16);
+    phone.style.overflowY = 'hidden';
     expect(frameHeight(document, none, 320)).toBe(320);
   });
 
