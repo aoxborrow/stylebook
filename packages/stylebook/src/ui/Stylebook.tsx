@@ -33,6 +33,9 @@ export interface StylebookProps {
   onToggleTheme?: () => void;
   // a component around everything shown, for the providers the components need
   wrapper?: ComponentType<{ children: ReactNode }>;
+  // the address of a page on the site's server that draws one story, for the stories only a
+  // server can draw (an Astro component's): it is given ?file=, ?story= and ?theme=
+  storyPage?: string;
 }
 
 function toggleTheme() {
@@ -101,12 +104,13 @@ function Routed({
   router,
   onToggleTheme,
   wrapper: Wrapper,
-}: Pick<StylebookProps, 'manifest' | 'loaders' | 'onToggleTheme' | 'wrapper'> & {
+  storyPage,
+}: Pick<StylebookProps, 'manifest' | 'loaders' | 'onToggleTheme' | 'wrapper' | 'storyPage'> & {
   router: Router;
 }) {
   const sections = useMemo(() => buildNav(manifest), [manifest]);
   const search = useMemo(() => buildSearch(manifest), [manifest]);
-  const value = useMemo(() => ({ manifest, loaders }), [manifest, loaders]);
+  const value = useMemo(() => ({ manifest, loaders, storyPage }), [manifest, loaders, storyPage]);
   const { content } = page(manifest, router.path);
   const title = pageTitle(manifest, router.path);
   useEffect(() => {

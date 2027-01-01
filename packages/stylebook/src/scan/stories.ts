@@ -38,7 +38,7 @@ const tagsIn = (text: string): string[] =>
 // file itself where there is none
 const componentFile = (root: string, stories: string) => {
   const base = stories.replace(STORIES_FILE, '');
-  const found = ['.tsx', '.jsx', '.ts', '.js'].find(ending =>
+  const found = ['.tsx', '.jsx', '.ts', '.js', '.astro', '.css'].find(ending =>
     fs.existsSync(path.join(root, base + ending))
   );
   return found ? base + found : stories;
@@ -86,16 +86,22 @@ export function readComponent(
   const description =
     storiesDescription(source) ??
     (ownSource && componentDescription(ownSource, storiesComponent(source) ?? name));
+  // a stories file that imports an Astro component is for the server to draw
+  const astro = /\bfrom\s+['"][^'"]+\.astro['"]/.test(source);
   return {
     slug: slug(title),
     name,
     title,
     ...(description && { description }),
+    ...(astro && { renderer: 'astro' as const }),
     category: parts.length > 1 ? parts[0] : UNCATEGORIZED,
     path: file,
     file: own,
     stories,
-    variants: variants && ownSource !== undefined ? readVariantSets(ownSource, own) : [],
+    variants:
+      variants && ownSource !== undefined && /\.[jt]sx?$/.test(own)
+        ? readVariantSets(ownSource, own)
+        : [],
   };
 }
 

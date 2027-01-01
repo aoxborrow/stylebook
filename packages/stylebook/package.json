@@ -68,7 +68,8 @@
     "dist",
     "stories",
     "!stories/tsconfig.json",
-    "specimens.css"
+    "specimens.css",
+    "astro"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tailwindcss -i src/ui/styles.css -o dist/styles.css --minify",

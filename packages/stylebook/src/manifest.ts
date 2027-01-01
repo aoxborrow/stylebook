@@ -48,6 +48,9 @@ export interface ManifestComponent {
   // (parameters.docs.description.component), or the doc comment above its meta or above the
   // component itself
   description?: string;
+  // its stories are drawn by the site's server and not in the browser: the stories file imports
+  // an Astro component, which only Astro can render
+  renderer?: 'astro';
   // the stories file, from the project's root: components/ui/button.stories.tsx. A component
   // listed by a tag in its own file (@stylebook) has none, and one shown with the package's own
   // stories has the name they are imported by:

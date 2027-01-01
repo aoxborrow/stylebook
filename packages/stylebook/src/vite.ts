@@ -40,6 +40,9 @@ export interface StylebookPluginOptions {
   // server that has a site of its own at the others. Without it the plugin only provides
   // virtual:stylebook
   page?: boolean | string;
+  // the address of a page on the site's server that draws one story, for the stories only a
+  // server can draw: the stylebook's page is told of it
+  storyPage?: string;
 }
 
 const posix = (file: string) => file.split(path.sep).join('/');
@@ -158,14 +161,18 @@ export const Wrapper = setup.Wrapper;
 
 // the standalone page's script: the stylebook's own styles and the one component
 // basePath is where a static build is served from, when that isn't the root of its site
-const entryCode = (building: boolean, basePath: string) => `import { createElement } from 'react';
+const entryCode = (
+  building: boolean,
+  basePath: string,
+  storyPage?: string
+) => `import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import ${JSON.stringify(fsPath(STYLES, building))};
 import { Stylebook } from ${JSON.stringify(fsPath(UI, building))};
 import { manifest, loaders, Wrapper } from ${JSON.stringify(MODULE)};
 
 createRoot(document.getElementById('root')).render(
-  createElement(Stylebook, { manifest, loaders, wrapper: Wrapper, basePath: ${JSON.stringify(basePath)} })
+  createElement(Stylebook, { manifest, loaders, wrapper: Wrapper, basePath: ${JSON.stringify(basePath)}, storyPage: ${JSON.stringify(storyPage)} })
 );
 `;
 
@@ -279,7 +286,7 @@ export function stylebook(options: StylebookPluginOptions = {}): Plugin {
       },
     },
     async load(id) {
-      if (id === resolved(ENTRY)) return entryCode(building, basePath);
+      if (id === resolved(ENTRY)) return entryCode(building, basePath, options.storyPage);
       if (options.page && id === staticPage()) return pageHtml(config);
       if (id !== resolved(MODULE)) return undefined;
       if (!manifest) await rescan();

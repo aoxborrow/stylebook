@@ -29,7 +29,14 @@ interface Setup {
   command: string;
   config: { root: URL };
   updateConfig: (config: never) => unknown;
+  injectRoute: (route: { pattern: string; entrypoint: string | URL }) => void;
 }
+
+// the page that draws one story of an Astro component, on the site's server: a file of the
+// package's, beside its built code
+const STORY_PAGE = new URL('../astro/Story.astro', import.meta.url);
+// its address on the dev server
+const STORY_ROUTE = '/_stylebook/story';
 
 export interface StylebookIntegration {
   name: string;
@@ -40,8 +47,9 @@ export default function stylebook(options: StylebookAstroOptions = {}): Styleboo
   return {
     name: '@aoxborrow/stylebook',
     hooks: {
-      'astro:config:setup': ({ command, config, updateConfig }) => {
+      'astro:config:setup': ({ command, config, updateConfig, injectRoute }) => {
         if (command !== 'dev') return;
+        injectRoute({ pattern: STORY_ROUTE, entrypoint: STORY_PAGE });
         const added = {
           vite: {
             plugins: [
@@ -49,6 +57,7 @@ export default function stylebook(options: StylebookAstroOptions = {}): Styleboo
                 root: fileURLToPath(config.root),
                 config: options.config,
                 page: options.path ?? '/stylebook',
+                storyPage: STORY_ROUTE,
               }),
             ],
           },

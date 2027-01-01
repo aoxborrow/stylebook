@@ -7,5 +7,5 @@
 /* prose, for the typography page's article */
 @plugin '@tailwindcss/typography';
 
-@source "./**/*.stories.tsx";
+@source "./**/*.stories.*";
 @source "./patterns";

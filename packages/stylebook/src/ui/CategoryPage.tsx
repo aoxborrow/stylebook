@@ -10,6 +10,7 @@ import { Description } from './Description.tsx';
 import { KIND_ICONS } from './kinds.ts';
 import { categoryHref, variantsId } from './nav.ts';
 import { Link } from './router.tsx';
+import { ServerStory } from './ServerStory.tsx';
 import { Variants } from './Variants.tsx';
 
 // a story's layout, as Storybook reads it: centered (the default here) sits in a row with the
@@ -96,6 +97,19 @@ function ComponentRow({
       </div>
       <div className={cx('sc:flex sc:min-w-0 sc:flex-wrap sc:items-start sc:gap-x-8 sc:gap-y-6')}>
         {loaded?.error && <div className={ERROR}>{loaded.error}</div>}
+        {/* stories the site's server draws: listed from the manifest, since the browser can't
+            load their file */}
+        {component.renderer === 'astro' &&
+          component.stories.map(story => (
+            <ServerStory
+              key={story.id}
+              id={story.id}
+              name={story.name}
+              file={component.path ?? ''}
+              exportName={story.exportName}
+              source={`${component.path ?? ''}:${String(story.line)}`}
+            />
+          ))}
         {loaded?.value &&
           inOrder(loaded.value, component).map(story => (
             <StoryCell
@@ -149,7 +163,9 @@ export function CategoryPage({
 }) {
   const { loaders } = useStylebook();
   const files = useLoaded(
-    category.components.flatMap(component => component.path ?? []),
+    category.components.flatMap(component =>
+      component.renderer === 'astro' ? [] : (component.path ?? [])
+    ),
     async file => readStories(await loaders.stories(file))
   );
   // the components' own modules, for the ones with variants to generate
@@ -175,7 +191,11 @@ export function CategoryPage({
         <ComponentRow
           key={component.slug}
           component={component}
-          loaded={component.path === undefined ? undefined : files?.[component.path]}
+          loaded={
+            component.path === undefined || component.renderer === 'astro'
+              ? undefined
+              : files?.[component.path]
+          }
           module={modules?.[component.file]}
         />
       ))}

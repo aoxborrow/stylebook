@@ -1,0 +1,64 @@
+---
+// a note set apart from the text around it. One file holds its markup, its styles (scoped to
+// it) and its script, which is how an Astro component is packaged
+interface Props {
+  title: string;
+  tone?: 'note' | 'warning';
+}
+
+const { title, tone = 'note' } = Astro.props;
+---
+
+<aside class="callout" data-tone={tone}>
+  <header>
+    <strong>{title}</strong>
+    <button type="button" aria-label="Dismiss" data-dismiss>×</button>
+  </header>
+  <div class="body"><slot /></div>
+</aside>
+
+<style>
+  .callout {
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    color: var(--foreground);
+    background: var(--card);
+    max-width: 28rem;
+  }
+
+  .callout[data-tone='warning'] {
+    border-left-color: oklch(0.75 0.17 70);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  button {
+    border: 0;
+    background: none;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .body {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+</style>
+
+<script>
+  // a press on the × takes the callout off the page
+  document.addEventListener('click', event => {
+    const button = (event.target as Element).closest('[data-dismiss]');
+    button?.closest('.callout')?.remove();
+  });
+</script>

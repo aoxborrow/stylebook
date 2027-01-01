@@ -5,13 +5,17 @@ import stylebook from './astro.ts';
 
 const root = pathToFileURL(`${path.resolve(import.meta.dirname, '../../../examples/astro')}/`);
 
+const routes: string[] = [];
+
 // what the integration hands Astro for a command
 function configFor(command: string, options?: Parameters<typeof stylebook>[0]) {
   const added: { vite: { plugins: { name: string }[] } }[] = [];
+  routes.length = 0;
   stylebook(options).hooks['astro:config:setup']({
     command,
     config: { root },
     updateConfig: config => added.push(config),
+    injectRoute: route => routes.push(route.pattern),
   });
   return added;
 }

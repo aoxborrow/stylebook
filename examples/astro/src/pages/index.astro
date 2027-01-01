@@ -2,6 +2,8 @@
 import Layout from '@/layouts/Layout.astro';
 import { PlanCard } from '@/components/PlanCard';
 import { Badge } from '@/components/ui/badge';
+import Callout from '@/components/Callout.astro';
+import '@/components/Chip.css';
 ---
 
 <Layout title="Example site">
@@ -12,5 +14,19 @@ import { Badge } from '@/components/ui/badge';
     <div class="mt-6">
       <PlanCard client:load name="Team" price="$20" />
     </div>
+    <div class="mt-6 flex items-center gap-2">
+      <span class="chip chip-accent">New</span>
+      <copy-button value="https://example.com">
+        <button type="button" class="rounded-md border border-border px-3 py-1.5 text-sm">Copy link</button>
+      </copy-button>
+    </div>
+    <div class="mt-6">
+      <Callout title="Heads up">This page is static HTML.</Callout>
+    </div>
   </main>
 </Layout>
+
+<script>
+  // the custom element's definition, for the browser
+  import '@/components/copy-button';
+</script>

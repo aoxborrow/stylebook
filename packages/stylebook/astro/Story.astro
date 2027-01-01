@@ -1,0 +1,72 @@
+---
+// one story of an Astro component, drawn by the site's own server: the stylebook shows this page
+// in a frame of its own, in place of drawing the story in the browser, which can't run an Astro
+// component. It is a page of `astro dev` only (the integration adds its route there), and it
+// is the story and nothing else: the site's styles, the component with the story's args, and
+// what the story puts inside it
+import { loaders } from 'virtual:stylebook';
+
+// read as it is asked for, so the story's name can come in the address
+export const prerender = false;
+
+const file = Astro.url.searchParams.get('file') ?? '';
+const name = Astro.url.searchParams.get('story') ?? '';
+const theme = Astro.url.searchParams.get('theme') === 'light' ? 'light' : 'dark';
+
+let Component;
+let args = {};
+let slot = '';
+let problem = '';
+try {
+  const module = await loaders.stories(file);
+  const meta = module.default ?? {};
+  const story = module[name];
+  if (!story) problem = `${file} has no story named ${name}`;
+  Component = story?.component ?? meta.component;
+  args = { ...meta.args, ...story?.args };
+  slot = story?.slot ?? meta.slot ?? '';
+  if (!problem && !Component) problem = `${file} names no component`;
+} catch (error) {
+  problem = error instanceof Error ? error.message : String(error);
+}
+---
+
+<!doctype html>
+<html lang="en" class={theme} style={`color-scheme: ${theme}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{name}</title>
+    <style is:global>
+      /* the frame is the stylebook's: the page behind the story is see-through (which a browser
+         only allows where the frame and the page around it are of one color scheme), it never
+         scrolls, since the frame is made as tall as it is, and Astro's own toolbar, which every
+         page of the dev server gets, stays out of a story */
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      html {
+        overflow: hidden;
+      }
+      astro-dev-toolbar {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    {
+      problem ? (
+        <pre data-stylebook-problem style="margin:0;font:12px ui-monospace,monospace;color:#dc2626;white-space:pre-wrap">
+          {problem}
+        </pre>
+      ) : (
+        <Component {...args}>
+          <Fragment set:html={slot} />
+        </Component>
+      )
+    }
+  </body>
+</html>

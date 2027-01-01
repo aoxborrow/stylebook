@@ -23,6 +23,8 @@ export interface Loaders {
 export interface StylebookValue {
   manifest: Manifest;
   loaders: Loaders;
+  // the address of the page that draws one story on the site's server
+  storyPage?: string;
 }
 
 const StylebookContext = createContext<StylebookValue | null>(null);

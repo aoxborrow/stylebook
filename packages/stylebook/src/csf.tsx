@@ -24,7 +24,7 @@ interface Annotations {
   argTypes?: Record<string, unknown>;
   parameters?: Record<string, unknown>;
   decorators?: Decorator | Decorator[];
-  render?: (args: Args, context: StoryContext) => React.ReactNode;
+  render?: (args: Args, context: StoryContext) => React.ReactNode | Node;
   tags?: string[];
 }
 
@@ -64,7 +64,9 @@ interface TypedAnnotations<P> {
   argTypes?: Record<string, unknown>;
   parameters?: Record<string, unknown>;
   decorators?: Decorator | Decorator[];
-  render?: (args: P, context: StoryContext) => React.ReactNode;
+  // what the story draws: an element, or markup for a component that is no React component (a
+  // CSS class, a custom element): a string of HTML, or a DOM node
+  render?: (args: P, context: StoryContext) => React.ReactNode | Node;
   tags?: string[];
 }
 
@@ -132,6 +134,25 @@ export function isHidden(tags: string[]): boolean {
   return last === '!dev';
 }
 
+// markup a story gives in place of an element: a string that opens with a tag, or a DOM node.
+// It is put on the page as it is, in a box that takes no part in the layout. A script inside it
+// doesn't run: what the markup needs to work (a custom element's definition) is what the
+// stories file imports
+const isMarkup = (value: unknown): value is string | Node =>
+  (typeof value === 'string' && value.trimStart().startsWith('<')) ||
+  (typeof Node !== 'undefined' && value instanceof Node);
+
+function Markup({ content }: { content: string | Node }) {
+  const host = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    if (typeof content === 'string') node.innerHTML = content;
+    else node.replaceChildren(content);
+  }, [content]);
+  return <div ref={host} style={{ display: 'contents' }} data-stylebook-markup="" />;
+}
+
 const list = <T,>(value: T | T[] | undefined): T[] =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
 
@@ -179,12 +200,11 @@ export function readStories(
     };
     const render = value.render ?? meta.render;
     const Component = meta.component;
-    const Undecorated = () =>
-      render ? (
-        <>{render(context.args, context)}</>
-      ) : Component ? (
-        <Component {...context.args} />
-      ) : null;
+    const Undecorated = () => {
+      if (!render) return Component ? <Component {...context.args} /> : null;
+      const drawn = render(context.args, context);
+      return isMarkup(drawn) ? <Markup content={drawn} /> : <>{drawn}</>;
+    };
     // a story's own decorators sit inside its file's, the first of each list innermost
     const Decorated = [
       ...list(value.decorators),
