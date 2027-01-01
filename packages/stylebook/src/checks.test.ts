@@ -90,4 +90,48 @@ describe('check', () => {
     ]);
     fs.rmSync(root, { recursive: true });
   });
+
+  test('a component that is a folder is in use where its folder is imported', () => {
+    const files = {
+      'components/icons/index.ts': `export const Logo = '';\n`,
+      'components/icons.stories.tsx': story('Layout/Icons', `import './icons';\n`),
+      'components/steps/index.ts': `export { default as Steps } from './steps.astro';\n`,
+      'components/steps/steps.astro': '---\n// @stylebook Layout\n---\n<ol><slot /></ol>\n',
+      'components/steps/step.astro': '<li><slot /></li>\n',
+      'components/examples/steps/steps-demo.astro': `---\nimport { Steps } from '@/components/steps';\n---\n<Steps />\n`,
+    };
+    const unused = project(files);
+    expect(checkResolved(resolveConfig(unused)).map(({ rule, file }) => [rule, file])).toEqual([
+      ['orphan', 'components/icons/index.ts'],
+      ['orphan', 'components/steps/steps.astro'],
+    ]);
+    const used = project({
+      ...files,
+      'pages/index.astro': `---\nimport { Logo } from '@/components/icons';\nimport { Steps } from '@/components/steps';\n---\n<Steps />\n`,
+    });
+    expect(checkResolved(resolveConfig(used))).toEqual([]);
+    // by a part of the same folder, which the site uses
+    const beside = project({
+      ...files,
+      'components/steps/wizard.astro': `---\nimport Steps from './steps.astro';\n---\n<Steps />\n`,
+      'pages/index.astro': `---\nimport { Logo } from '@/components/icons';\nimport Wizard from '@/components/steps/wizard.astro';\n---\n<Wizard />\n`,
+    });
+    expect(checkResolved(resolveConfig(beside))).toEqual([]);
+    for (const root of [unused, used, beside]) fs.rmSync(root, { recursive: true });
+  });
+
+  test('a stock component in a folder needs stories or examples, and a category', () => {
+    const root = project({
+      'components/ui/badge/index.ts': `export { default as Badge } from './badge.astro';\n`,
+      'components/ui/badge/badge.astro': '<span><slot /></span>\n',
+      'components/ui/fancy/index.ts': `export { default as Fancy } from './fancy.astro';\n`,
+      'components/ui/fancy/fancy.astro': '<b><slot /></b>\n',
+      'components/examples/fancy/fancy-demo.astro': '<b>Demo</b>\n',
+    });
+    expect(checkResolved(resolveConfig(root)).map(({ rule, file }) => [rule, file])).toEqual([
+      ['missing-stories', 'components/ui/badge/badge.astro'],
+      ['no-category', 'components/ui/fancy/fancy.astro'],
+    ]);
+    fs.rmSync(root, { recursive: true });
+  });
 });

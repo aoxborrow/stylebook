@@ -19,14 +19,19 @@ let slot = '';
 let slots = [];
 let problem = '';
 try {
-  const module = await loaders.stories(file);
-  const meta = module.default ?? {};
-  const story = module[name];
-  if (!story) problem = `${file} has no story named ${name}`;
-  Component = story?.component ?? meta.component;
-  args = { ...meta.args, ...story?.args };
-  slot = story?.slot ?? meta.slot ?? '';
-  slots = Object.entries({ ...meta.slots, ...story?.slots });
+  if (file.endsWith('.astro')) {
+    // an example: the whole file is the story, and there is nothing to give it
+    Component = (await loaders.example(file)).default;
+  } else {
+    const module = await loaders.stories(file);
+    const meta = module.default ?? {};
+    const story = module[name];
+    if (!story) problem = `${file} has no story named ${name}`;
+    Component = story?.component ?? meta.component;
+    args = { ...meta.args, ...story?.args };
+    slot = story?.slot ?? meta.slot ?? '';
+    slots = Object.entries({ ...meta.slots, ...story?.slots });
+  }
   if (!problem && !Component) problem = `${file} names no component`;
 } catch (error) {
   problem = error instanceof Error ? error.message : String(error);
@@ -52,6 +57,11 @@ try {
       }
       html {
         overflow: hidden;
+      }
+      /* room for what is drawn just outside a component, a focus ring or a shadow, which the
+         frame would cut. The frame is wider by the same */
+      body {
+        padding: 4px;
       }
       astro-dev-toolbar {
         display: none !important;

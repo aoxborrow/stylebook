@@ -3,6 +3,7 @@ import { ItemCaption } from './Caption.tsx';
 import { useStylebook } from './context.ts';
 import { CopyPath } from './CopyPath.tsx';
 import { cx } from './cx.ts';
+import { watchFrame } from './frame.ts';
 import { KIND_ICONS } from './kinds.ts';
 
 const isDark = () => document.documentElement.classList.contains('dark');
@@ -34,7 +35,8 @@ export function ServerStory({
 }: {
   id: string;
   name: string;
-  // the stories file and the story's export, which the server's page is asked for
+  // the file the story is in, a stories file or an example, and the story's export, which the
+  // server's page is asked for
   file: string;
   exportName: string;
   // where the story is written: its stories file and line
@@ -42,7 +44,7 @@ export function ServerStory({
 }) {
   const { storyPage } = useStylebook();
   const frame = useRef<HTMLIFrameElement>(null);
-  const watching = useRef<ResizeObserver | null>(null);
+  const unwatch = useRef<() => void>(undefined);
   const [height, setHeight] = useState(0);
   const dark = useSyncExternalStore(watchTheme, isDark, () => true);
   // the theme the frame's page opens in: later changes are made in the page, not by loading it
@@ -52,7 +54,7 @@ export function ServerStory({
     const root = frame.current?.contentDocument?.documentElement;
     if (root) paint(root, dark);
   }, [dark]);
-  useEffect(() => () => watching.current?.disconnect(), []);
+  useEffect(() => () => unwatch.current?.(), []);
 
   const address =
     storyPage &&
@@ -74,16 +76,11 @@ export function ServerStory({
             const page = frame.current?.contentDocument;
             if (!page) return;
             paint(page.documentElement, isDark());
-            // the body's own height, which follows what is in it: the page's is never less than
-            // the frame's, so it would not shrink again
-            const measure = () => setHeight(Math.ceil(page.body.getBoundingClientRect().height));
-            watching.current?.disconnect();
-            watching.current = new ResizeObserver(measure);
-            watching.current.observe(page.body);
-            measure();
+            unwatch.current?.();
+            unwatch.current = watchFrame(page, setHeight);
           }}
           style={{ height }}
-          className={cx('sc:block sc:w-full sc:border-0 sc:bg-transparent')}
+          className={cx('sc:-m-1 sc:block sc:w-[calc(100%+0.5rem)] sc:border-0 sc:bg-transparent')}
         />
       ) : (
         <p className={cx('sc:m-0 sc:text-xs sc:text-neutral-500')}>

@@ -266,6 +266,7 @@ those out, and one that only the stylebook loads takes them in:
 ```css
 /* src/styles/global.css, the site's */
 @source not "../**/*.stories.*";
+@source not "../components/examples/**/*.astro";
 @source not "../patterns/**/*.tsx";
 ```
 
@@ -286,6 +287,32 @@ stylebook's stylesheet takes back in, and their classes go missing from the styl
 // stylebook.config.ts
 export default { css: ['src/stylebook.css'] };
 ```
+
+#### With fulldev/ui
+
+[fulldev/ui](https://ui.full.dev) is shadcn's components written as Astro files, for a site with
+no React. Its installer puts a component's examples in the project too, and the stylebook shows
+those with nothing to write:
+
+```bash
+npx shadcn@latest add @fulldev/dialog @fulldev/dialog-examples
+```
+
+Each file in `src/components/examples/dialog` is a story of the dialog
+([examples as stories](#examples-as-stories)), under the title and the description shadcn's
+dialog has here.
+
+- **The site needs no React integration**, only the stylebook's. The stylebook's own page does
+  run on React, so `react` and `react-dom` are development dependencies. Nothing of them is in
+  the site's build.
+- **Leave the examples out of the site's CSS**, as in the two stylesheets above. All 50 sets add
+  about 15 KB to it (3 KB zipped).
+- **[bejamas/ui](https://ui.bejamas.com)** keeps its components the same way, and its installer
+  has no examples. Write your own in the same folders, or stories files.
+
+This was tried with all 50 sets of fulldev's examples, 331 stories, with dialogs, menus, a
+select, a sheet, a drawer and a toast opened in the browser; and with three components of
+bejamas's.
 
 #### With Preact
 
@@ -477,7 +504,7 @@ export const WithAction: Story = { slots: { action: '<a href="/docs">Read more</
 ```
 
 - **The scanner knows it by its import.** A stories file that imports a `.astro` file is the
-  server's to draw.
+  server's to draw, and so is one that imports a folder whose `index.ts` passes one on.
 - **It needs the Astro integration.** Under `astro dev` the integration adds a page that
   renders one story, and the stylebook shows that page in a frame as tall as the story, in
   the stylebook's theme. It is a real page of the site, so the component's scoped styles and
@@ -494,7 +521,34 @@ export const WithAction: Story = { slots: { action: '<a href="/docs">Read more</
   }
   ```
 
-Neither kind has generated variants.
+#### Examples as stories
+
+`slot` is a string of HTML, which is enough for a component that is one tag. One that comes in
+parts (a dialog, its trigger, its content) is put together in markup, so its story is an Astro
+file of its own:
+
+```astro
+---
+// src/components/examples/dialog/dialog-demo.astro
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+---
+
+<Dialog>
+  <DialogTrigger>Open</DialogTrigger>
+  <DialogContent>Hello</DialogContent>
+</Dialog>
+```
+
+- **A folder is a component and a file is a story.** `dialog/dialog-demo.astro` is the story
+  "Demo" of the component `dialog`: `ui/dialog/dialog.astro`, `ui/dialog.astro`, or the same
+  beside the examples folder. The folder is `examples` in `src/components`, and the config's
+  `examples` names another.
+- **The title** is the one shadcn's component of that name has here. Any other component gives its
+  category in its own file, with [the `@stylebook` tag](#stories) in a comment: `// @stylebook Data display`.
+- **A stories file wins.** A component with one has its stories and not its examples.
+- **The frame grows** for what opens over the page, and goes back when it closes.
+
+No component of these kinds has generated variants.
 
 ### Generated variants
 
@@ -729,6 +783,7 @@ const config: StylebookConfig = {
   stories: ['components'], // folders searched for stories files
   patterns: ['patterns'], // folders searched for patterns (and src/patterns under a src alias)
   stock: 'components/ui', // the stock components' folder
+  examples: 'components/examples', // Astro components' examples, each of them a story
   categories: ['Layout', 'Data display'], // the categories listed first, the rest by name
   alias: '@/', // how an import names a file from the project's root
   variants: true, // draw each component's cva variants
@@ -765,7 +820,8 @@ Or `check()` from `@aoxborrow/stylebook/checks` in a test.
 - **No orphans.** A component the stylebook lists (by its stories, or by a `@stylebook` tag) that
   only its stories, tests and patterns import is an error. The stock components are exempt,
   since one can be installed ahead of its first use.
-- **Every stock component has stories**, its own or the package's.
+- **Every stock component has stories**, its own or the package's. An Astro one has its own, or
+  examples.
 - **Every stories file has a title of its own, with a category.**
 
 `demo/stories.test.tsx` is the test a project copies: it renders every story and runs the

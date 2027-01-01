@@ -3,6 +3,7 @@ import Layout from '@/layouts/Layout.astro';
 import { PlanCard } from '@/components/PlanCard';
 import { Badge } from '@/components/ui/badge';
 import Callout from '@/components/Callout.astro';
+import { Step, Steps } from '@/components/steps';
 import '@/components/Chip.css';
 ---
 
@@ -22,6 +23,12 @@ import '@/components/Chip.css';
     </div>
     <div class="mt-6">
       <Callout title="Heads up">This page is static HTML.</Callout>
+    </div>
+    <div class="mt-6">
+      <Steps>
+        <Step title="Look around">This is the site's own page.</Step>
+        <Step title="Open the stylebook">It is at /stylebook.</Step>
+      </Steps>
     </div>
   </main>
 </Layout>

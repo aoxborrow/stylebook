@@ -6,7 +6,7 @@ import {
   type StylebookConfig,
 } from './scan/config.ts';
 import { PATTERN_FILE, readSources, STORIES_FILE, walk, type Source } from './scan/files.ts';
-import { scanComponents } from './scan/stories.ts';
+import { entries, folderFile, scanComponents } from './scan/stories.ts';
 
 // the rules a project's stories keep, checked from its files: for a test, or `stylebook check`
 
@@ -41,6 +41,7 @@ export function projectImports(source: Source, alias: string, aliasDir = ''): st
 const isStylebooks = (file: string, config: ResolvedConfig) =>
   STORIES_FILE.test(file) ||
   PATTERN_FILE.test(file) ||
+  file.startsWith(`${config.examples}/`) ||
   config.patterns.some(dir => file.startsWith(`${dir}/`)) ||
   config.pages.some(page => page.file === file);
 
@@ -48,31 +49,47 @@ const isStylebooks = (file: string, config: ResolvedConfig) =>
 // patterns import shouldn't exist. The stock components are exempt, since one can be installed
 // ahead of its first use
 export function findOrphans(config: ResolvedConfig, sources = readSources(config.root)): string[] {
-  const site = sources.filter(source => !isStylebooks(source.file, config));
-  const imported = new Set(
-    site.flatMap(source =>
-      projectImports(source, config.alias, config.aliasDir).filter(
-        file => file !== withoutEnding(source.file)
-      )
-    )
-  );
+  const imports = sources
+    .filter(source => !isStylebooks(source.file, config))
+    .flatMap(source =>
+      projectImports(source, config.alias, config.aliasDir)
+        .filter(file => file !== withoutEnding(source.file))
+        .map(file => ({ file, by: source.file }))
+    );
+  const isUsed = (file: string) => {
+    const own = withoutEnding(file);
+    const folder = path.posix.dirname(file);
+    // an Astro component of several parts is imported by its folder, whose index passes the
+    // parts on, which by itself is no use of them
+    const inParts = file.endsWith('.astro') && folderFile(config.root, folder) === file;
+    const names = [own, `${own}/index`, ...(inParts ? [folder, `${folder}/index`] : [])];
+    if (own.endsWith('/index')) names.push(folder);
+    return imports.some(
+      ({ file: name, by }) =>
+        names.includes(name) && !(inParts && withoutEnding(by) === `${folder}/index`)
+    );
+  };
   return scanComponents(config)
     .filter(component => component.file !== component.path)
     .filter(component => !component.file.startsWith(`${config.stock}/`))
+    .filter(component => !isStylebooks(component.file, config))
     .map(component => component.file)
-    .filter(
-      file => !imported.has(withoutEnding(file)) && !imported.has(`${withoutEnding(file)}/index`)
-    );
+    .filter(file => !isUsed(file));
 }
 
 // every stock component has stories, so the stylebook shows the whole kit: its own, beside it,
-// or the ones the package ships for it
+// or the ones the package ships for it. One that is a folder of Astro parts has its own or its
+// examples
 export function missingStories(config: ResolvedConfig): string[] {
   const shown = new Set(scanComponents(config).map(component => component.file));
-  return walk(config.root, config.stock)
+  const files = walk(config.root, config.stock)
     .filter(file => path.posix.dirname(file) === config.stock)
-    .filter(file => /\.(tsx|jsx)$/.test(file) && !/\.(test|spec|stories)\.[jt]sx$/.test(file))
-    .filter(file => !shown.has(file));
+    .filter(file => /\.(tsx|jsx)$/.test(file) && !/\.(test|spec|stories)\.[jt]sx$/.test(file));
+  const folders = entries(config.root, config.stock)
+    .filter(entry => entry.isDirectory())
+    .flatMap(entry => folderFile(config.root, path.posix.join(config.stock, entry.name)) ?? [])
+    .filter(file => file.endsWith('.astro'));
+  return [...files, ...folders].filter(file => !shown.has(file));
 }
 
 export function checkResolved(config: ResolvedConfig): Problem[] {
@@ -92,7 +109,9 @@ export function checkResolved(config: ResolvedConfig): Problem[] {
     ...missingStories(config).map(file => ({
       rule: 'missing-stories' as const,
       file,
-      message: "a stock component with no stories, its own or the package's",
+      message: file.endsWith('.astro')
+        ? 'a stock component with no stories and no examples'
+        : "a stock component with no stories, its own or the package's",
     })),
     // the stylebook links to a component by its title as Storybook writes it in an id
     // ("Layout/AccountCard" is #layout-accountcard), so two files can't share one
@@ -110,7 +129,9 @@ export function checkResolved(config: ResolvedConfig): Problem[] {
       .map(component => ({
         rule: 'no-category' as const,
         file: component.path ?? component.file,
-        message: `its title has no category: write it "Category/${component.name}"`,
+        message: component.path
+          ? `its title has no category: write it "Category/${component.name}"`
+          : `it is shown by its examples, with no category: write "@stylebook Category" in a comment in it`,
       })),
   ];
 }

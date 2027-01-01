@@ -8,4 +8,5 @@
 @plugin '@tailwindcss/typography';
 
 @source "./**/*.stories.*";
+@source "./components/examples/**/*.astro";
 @source "./patterns/**/*.tsx";

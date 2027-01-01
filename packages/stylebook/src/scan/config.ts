@@ -26,6 +26,10 @@ export interface StylebookConfig {
   // the stock components' folder: each needs a stories file, and none counts as an orphan.
   // Default: components.json's ui alias, or components/ui
   stock?: string;
+  // the folder of examples of Astro components, one folder a component and one .astro file an
+  // example (examples/dialog/dialog-demo.astro): each is a story of a component that has no
+  // stories file. Default: the examples folder in components, where fulldev/ui installs its own
+  examples?: string;
   // the categories that come first, in this order. A stories file's title names its category
   // ('Actions and forms/Button'), and one not listed here comes after, in alphabetical order.
   // Default: none, so all of them are in alphabetical order
@@ -87,6 +91,7 @@ export interface ResolvedConfig {
   stories: string[];
   patterns: string[];
   stock: string;
+  examples: string;
   categories: string[];
   alias: string;
   // the folder the alias stands for, from the project's root: '' for '@/*' -> './*', and src for
@@ -186,10 +191,15 @@ const PACKAGE = '@aoxborrow/stylebook';
 // components.json names by a style that starts 'base-'
 function stockStoriesFor(root: string, style: unknown) {
   const kind = typeof style === 'string' && style.startsWith('base-') ? 'base' : undefined;
-  const folder = kind && packageFolder(root);
-  if (!kind || !folder) return undefined;
-  const dir = path.join(folder, 'stories', kind);
-  return fs.existsSync(dir) ? { dir, specifier: `${PACKAGE}/stories/${kind}` } : undefined;
+  const dir = kind && shippedStories(root, kind);
+  return dir ? { dir, specifier: `${PACKAGE}/stories/${kind}` } : undefined;
+}
+
+// the folder of the stories the package ships for a kind of component
+export function shippedStories(root: string, kind = 'base'): string | undefined {
+  const folder = packageFolder(root);
+  const dir = folder && path.join(folder, 'stories', kind);
+  return dir && fs.existsSync(dir) ? dir : undefined;
 }
 
 // the config with everything left out filled in, from the project's components.json and
@@ -218,6 +228,9 @@ export function resolveConfig(folder: string, config: StylebookConfig = {}): Res
     stories: config.stories ?? [within('components')],
     patterns: config.patterns ?? [...new Set(['patterns', within('patterns')])],
     stock: config.stock ?? within(ui ?? 'components/ui'),
+    examples:
+      config.examples ??
+      within(path.posix.join(fromAlias(aliases.components, alias) ?? 'components', 'examples')),
     categories: config.categories ?? [],
     alias,
     aliasDir,

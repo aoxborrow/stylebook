@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveConfig } from './config.ts';
-import { compareCategories, readComponent, scanCategories } from './stories.ts';
+import { compareCategories, readComponent, scanCategories, scanComponents } from './stories.ts';
 
 const SOURCE = `import type { Meta, StoryObj } from '@storybook/react';
 import { Button } from '@/components/ui/button';
@@ -298,5 +298,158 @@ describe('a component that is no React component', () => {
     expect(component.renderer).toBeUndefined();
     expect(component.file).toBe('components/Chip.css');
     expect(component.variants).toEqual([]);
+  });
+});
+
+describe('Astro components kept in folders', () => {
+  const project = (files: Record<string, string>) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'folders-'));
+    const all = {
+      'tsconfig.json': '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }',
+      ...files,
+    };
+    for (const [file, source] of Object.entries(all)) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), source);
+    }
+    return root;
+  };
+  const scanned = (files: Record<string, string>) => {
+    const root = project(files);
+    const components = scanComponents(resolveConfig(root));
+    fs.rmSync(root, { recursive: true });
+    return components;
+  };
+  // a component as fulldev/ui installs one, and an example of it
+  const DIALOG = {
+    'src/components/ui/dialog/index.ts': `export { default as Dialog } from "./dialog.astro"\n`,
+    'src/components/ui/dialog/dialog.astro': '<div><slot /></div>\n',
+    'src/components/ui/dialog/dialog-trigger.astro': '<button><slot /></button>\n',
+  };
+  const story = (from: string) =>
+    `import { Dialog } from '${from}';\nexport default { title: 'Overlays/Dialog', component: Dialog };\nexport const Open = {};\n`;
+
+  test("are the server's to draw, imported by the folder's index", () => {
+    for (const [file, from] of [
+      ['src/components/ui/dialog.stories.ts', '@/components/ui/dialog'],
+      ['src/components/ui/dialog.stories.ts', './dialog'],
+      ['src/components/ui/dialog/dialog.stories.ts', '.'],
+    ]) {
+      const [component] = scanned({ ...DIALOG, [file]: story(from) });
+      expect(component.renderer).toBe('astro');
+      expect(component.file).toBe('src/components/ui/dialog/dialog.astro');
+    }
+  });
+
+  test('are found by a file named in capitals too, as bejamas/ui names them', () => {
+    const [component] = scanned({
+      'src/components/ui/dropdown-menu/index.ts': `export { default as DropdownMenu } from './DropdownMenu.astro';\n`,
+      'src/components/ui/dropdown-menu/DropdownMenu.astro': '<div><slot /></div>\n',
+      'src/components/ui/dropdown-menu.stories.ts': story('@/components/ui/dropdown-menu'),
+    });
+    expect(component.file).toBe('src/components/ui/dropdown-menu/DropdownMenu.astro');
+  });
+
+  test('a folder of React components is not', () => {
+    const [component] = scanned({
+      'src/components/ui/dialog/index.ts': `export { Dialog } from './dialog';\n`,
+      'src/components/ui/dialog/dialog.tsx': 'export function Dialog() {}\n',
+      'src/components/ui/dialog.stories.tsx': story('@/components/ui/dialog'),
+    });
+    expect(component.renderer).toBeUndefined();
+  });
+
+  test('a React component is not, whatever else its index passes on', () => {
+    const files = {
+      'src/components/kit/Button.tsx': 'export function Dialog() {}\n',
+      'src/components/kit/Callout.astro': '<div><slot /></div>\n',
+      'src/components/dialog.stories.tsx': story('./kit'),
+    };
+    const react = `export { Dialog } from './Button';\n`;
+    const renderer = (index: string) =>
+      scanned({ ...files, 'src/components/kit/index.ts': index })[0].renderer;
+    for (const other of [
+      `export type { Props } from './Callout.astro';\n`,
+      `export { type Props } from './Callout.astro';\n`,
+      `export { default as Callout } from './Callout.astro';\n`,
+    ]) {
+      expect(renderer(react + other)).toBeUndefined();
+    }
+    for (const own of [
+      `export {\n  default as Dialog,\n  type Props,\n} from './Callout.astro';\n`,
+      `import Dialog from './Callout.astro';\nexport { Dialog };\n`,
+    ]) {
+      expect(renderer(own)).toBe('astro');
+    }
+  });
+
+  const EXAMPLES = {
+    'src/components/examples/dialog/dialog-demo.astro': '<p>Demo</p>\n',
+    'src/components/examples/dialog/dialog-no-close-button.astro': '<p>None</p>\n',
+  };
+
+  test('with no stories file, have their examples as stories, under the title shadcn has', () => {
+    const [component, ...others] = scanned({ ...DIALOG, ...EXAMPLES });
+    expect(others).toEqual([]);
+    expect(component).toMatchObject({
+      title: 'Overlays/Dialog',
+      category: 'Overlays',
+      renderer: 'astro',
+      file: 'src/components/ui/dialog/dialog.astro',
+      variants: [],
+    });
+    expect(component.description).toBeTruthy();
+    expect(component.path).toBeUndefined();
+    expect(component.stories).toEqual([
+      {
+        exportName: 'default',
+        name: 'Demo',
+        id: 'overlays-dialog--demo',
+        line: 1,
+        file: 'src/components/examples/dialog/dialog-demo.astro',
+      },
+      {
+        exportName: 'default',
+        name: 'No Close Button',
+        id: 'overlays-dialog--no-close-button',
+        line: 1,
+        file: 'src/components/examples/dialog/dialog-no-close-button.astro',
+      },
+    ]);
+  });
+
+  test('a stories file says what to show in place of the examples', () => {
+    const components = scanned({
+      ...DIALOG,
+      ...EXAMPLES,
+      'src/components/ui/dialog.stories.ts': story('@/components/ui/dialog'),
+    });
+    expect(components.map(component => component.stories.map(({ name }) => name))).toEqual([
+      ['Open'],
+    ]);
+  });
+
+  test("stand in place of the package's stories for a stock React component", () => {
+    const components = scanned({
+      'components.json': '{ "style": "base-vega", "aliases": { "ui": "@/components/ui" } }',
+      'src/components/ui/separator.tsx': 'export function Separator() {}\n',
+      'src/components/examples/separator/separator-demo.astro': '<hr />\n',
+    });
+    expect(components.map(({ title, stories }) => [title, stories.length])).toEqual([
+      ['Layout/Separator', 1],
+    ]);
+  });
+
+  test("a project's own component names its category in its file", () => {
+    const files = { 'src/components/examples/price-list/price-list-sale.astro': '<p>Sale</p>\n' };
+    const own = 'src/components/price-list/price-list.astro';
+    const [untitled] = scanned({ ...files, [own]: '<ul><slot /></ul>\n' });
+    expect([untitled.title, untitled.category]).toEqual(['Price List', 'Uncategorized']);
+    const [tagged] = scanned({
+      ...files,
+      [own]: '---\n// @stylebook Data display\n---\n<ul><slot /></ul>\n',
+    });
+    expect(tagged).toMatchObject({ title: 'Data display/Price List', file: own });
+    expect(tagged.stories.map(({ name }) => name)).toEqual(['Sale']);
   });
 });

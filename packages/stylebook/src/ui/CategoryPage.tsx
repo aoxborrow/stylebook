@@ -105,9 +105,9 @@ function ComponentRow({
               key={story.id}
               id={story.id}
               name={story.name}
-              file={component.path ?? ''}
+              file={story.file ?? component.path ?? ''}
               exportName={story.exportName}
-              source={`${component.path ?? ''}:${String(story.line)}`}
+              source={story.file ?? `${component.path ?? ''}:${String(story.line)}`}
             />
           ))}
         {loaded?.value &&
