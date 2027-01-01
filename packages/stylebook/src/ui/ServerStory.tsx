@@ -33,8 +33,9 @@ const UNSEEN = 40;
 const READ_FROM = 64;
 
 // a story only the site's server can draw (an Astro component's): the server's page for it,
-// in a frame as tall as what it draws, loaded as it comes near the window. The frame is of the
-// same site, so the stylebook reads its height and sets its theme itself
+// in a frame as tall as what it draws, loaded as it comes near the window. Its place keeps its
+// height while it isn't. The frame is of the same site, so the stylebook reads its height and
+// sets its theme itself
 export function ServerStory({
   id,
   name,
@@ -73,8 +74,17 @@ export function ServerStory({
   useEffect(() => () => unwatch.current?.(), []);
   useEffect(() => {
     if (!place.current) return undefined;
-    loaded.current = whenNear(place.current, () => setNear(true));
-    return loaded.current;
+    const turn = whenNear({
+      place: place.current,
+      load: () => setNear(true),
+      unload: () => {
+        unwatch.current?.();
+        setNear(false);
+      },
+      isUsed: () => document.activeElement === frame.current,
+    });
+    loaded.current = turn.loaded;
+    return turn.gone;
   }, []);
 
   // a story that changes height above what is being read leaves that where it is. The browser

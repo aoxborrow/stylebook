@@ -75,6 +75,11 @@ try {
         min-width: min(24.5rem, 100%);
         max-width: 100%;
       }
+      /* and it lines up with the stories above and below it, where its example puts it in the
+         middle of a page */
+      body[data-layout='centered'] > * {
+        margin-inline: 0;
+      }
       astro-dev-toolbar {
         display: none !important;
       }

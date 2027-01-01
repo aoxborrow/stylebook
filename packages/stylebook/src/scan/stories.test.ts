@@ -423,11 +423,14 @@ describe('Astro components kept in folders', () => {
       [`src/components/ui/${name}/${name}.astro`]: '<div><slot /></div>\n',
       [`src/components/examples/${name}/${name}-demo.astro`]: '<p>Demo</p>\n',
     });
-    const layouts = scanned({ ...example('input'), ...example('table'), ...example('hero') }).map(
+    const files = ['input', 'accordion', 'table', 'hero'].map(example);
+    const layouts = scanned(Object.assign({}, ...files) as Record<string, string>).map(
       ({ name, layout }) => [name, layout]
     );
     expect(Object.fromEntries(layouts)).toEqual({
       Input: 'centered',
+      // the package's are given a max-w-
+      Accordion: 'centered',
       Table: undefined,
       Hero: undefined,
     });
